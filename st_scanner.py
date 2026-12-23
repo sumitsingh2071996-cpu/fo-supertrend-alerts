@@ -18,7 +18,7 @@ ENABLE_MTF_PRECISION = os.getenv("ENABLE_MTF_PRECISION", "true").strip().lower()
 MTF_ANCHOR = os.getenv("MTF_ANCHOR", "15_30").strip().upper()  # "15_30" or "15_30_1H"
 MTF_REQUIRE_1H = (MTF_ANCHOR == "15_30_1H") or (os.getenv("MTF_REQUIRE_1H", "false").strip().lower() == "true")
 MTF_TOUCH_ONLY = os.getenv("MTF_TOUCH_ONLY", "true").strip().lower() == "true"
-MTF_REQUIRE_VWAP = os.getenv("MTF_REQUIRE_VWAP", "false").strip().lower() == "true"
+MTF_REQUIRE_VWAP = os.getenv("MTF_REQUIRE_VWAP", "true").strip().lower() == "true"
 MTF_MIN_TURNOVER_CR = float(os.getenv("MTF_MIN_TURNOVER_CR", "0"))
 
 TIMEFRAMES = ["5m", "15m", "30m", "1h"]
@@ -270,6 +270,47 @@ def compute_session_vwap(df_5m: pd.DataFrame):
         return None
     return float(np.sum(tp * vol) / tot_vol)
 
+def build_plan(data_df: pd.DataFrame, idx: int, st_val: float, is_bull: bool, item: dict) -> dict:
+    closes = data_df["close"].to_numpy(dtype=float)
+    highs = data_df["high"].to_numpy(dtype=float)
+    lows = data_df["low"].to_numpy(dtype=float)
+    close = float(closes[idx])
+    entry = float(highs[idx] if is_bull else lows[idx])
+    if not (np.isfinite(entry) and entry > 0 and np.isfinite(close) and close > 0):
+        return {"entry": "—", "sl": "—", "t1": "—", "t2": "—", "note": "Invalid price", "status": "INVALID"}
+    sign = 1.0 if is_bull else -1.0
+    buf = close * (0.0003 if item["type"] == "INDEX" else 0.0008)
+    sl = (min(float(lows[idx]), st_val) - buf) if is_bull else (max(float(highs[idx]), st_val) + buf)
+    risk = abs(entry - sl)
+    risk_pct = (risk / entry) * 100.0
+    status = "Waiting for break"
+    for k in range(idx + 1, len(closes)):
+        hit_entry = float(highs[k]) > entry if is_bull else float(lows[k]) < entry
+        hit_sl = float(lows[k]) <= sl if is_bull else float(highs[k]) >= sl
+        if hit_entry and hit_sl:
+            status = "Entry+SL same bar"
+            break
+        if hit_sl:
+            status = "SL hit pre-entry"
+            break
+        if hit_entry:
+            status = "Triggered"
+            break
+    max_risk_pct = 0.4 if item["type"] == "INDEX" else 1.2
+    if risk_pct > max_risk_pct:
+        status = "Wide SL"
+    prefix = item["prefix"]
+    t1 = entry + sign * 1.5 * risk
+    t2 = entry + sign * 2.5 * risk
+    return {
+        "entry": f"{'>' if is_bull else '<'}{fmt_px(entry, prefix)}",
+        "sl": fmt_px(sl, prefix),
+        "t1": fmt_px(t1, prefix),
+        "t2": fmt_px(t2, prefix),
+        "note": f"{status} ({risk_pct:.2f}%)",
+    }
+
+
 def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
     if df_5m is None or len(df_5m) < 5 or "volume" not in df_5m.columns:
         return 0.0, 0.0
@@ -470,7 +511,7 @@ def run_scan():
                 else:
                     bear_stock_candidates.append(row)
 
-                if ENABLE_MTF_PRECISION and tf == "5m":
+                if ENABLE_MTF_PRECISION and tf == "5m" and is_bar_closed(candle_ts, tf, now_ts, is_crypto):
                     hit_ok = (hit_type == "TOUCHED") if MTF_TOUCH_ONLY else (hit_type in ("TOUCHED", "NEARBY"))
                     if hit_ok:
                         d15, d30, d1h = mtf_dirs.get("15m"), mtf_dirs.get("30m"), mtf_dirs.get("1h")
@@ -480,23 +521,11 @@ def run_scan():
                         if MTF_REQUIRE_VWAP and vwap_ok is False:
                             aligned = False
                         if aligned:
+                            plan = build_plan(df_tf, bar_i, st_val, st_dir == 1, item)
                             p_row = dict(row)
-                            high_b, low_b = float(highs[bar_i]), float(lows[bar_i])
-                            bar_rng = max(high_b - low_b, close * 0.0015)
-                            pad = max(abs(close - st_val) * 0.25, close * (0.0008 if item["type"] == "INDEX" else 0.0012))
-                            if side_lbl == "Bull":
-                                e_lo, e_hi = min(st_val, close - bar_rng * 0.35), close
-                                sl_lo, sl_hi = min(low_b, st_val) - pad, st_val - pad * 0.25
-                                risk = max(abs(close - sl_lo), close * 0.0025)
-                                t_lo, t_hi = close + risk * 1.5, close + risk * 2.5
-                            else:
-                                e_lo, e_hi = close, max(st_val, close + bar_rng * 0.35)
-                                sl_lo, sl_hi = max(high_b, st_val) + pad * 0.25, max(high_b, st_val) + pad
-                                risk = max(abs(sl_hi - close), close * 0.0025)
-                                t_lo, t_hi = close - risk * 2.5, close - risk * 1.5
-                            p_row["entry_rng"] = f"{fmt_px(min(e_lo, e_hi), item['prefix'])}-{fmt_px(max(e_lo, e_hi), item['prefix'])}"
-                            p_row["sl_rng"] = f"{fmt_px(min(sl_lo, sl_hi), item['prefix'])}-{fmt_px(max(sl_lo, sl_hi), item['prefix'])}"
-                            p_row["tgt_rng"] = f"{fmt_px(min(t_lo, t_hi), item['prefix'])}-{fmt_px(max(t_lo, t_hi), item['prefix'])}"
+                            p_row["entry_rng"] = plan["entry"]
+                            p_row["sl_rng"] = plan["sl"]
+                            p_row["tgt_rng"] = f"{plan['t1']}/{plan['t2']}"
                             p_row["vwap_tag"] = "" if vwap_ok is None else ("V+" if vwap_ok else "V-")
                             mtf_precision_rows.append(p_row)
 
