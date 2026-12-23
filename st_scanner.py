@@ -177,6 +177,10 @@ def fetch_yahoo_ticker(ticker: str, host_idx: int):
                 "close": q["close"],
                 "volume": vols,
             }).dropna(subset=["high", "low", "close"])
+            ts_sec = df["timestamp"].astype("int64") // 10**9
+            ist_sec = ts_sec + 19800
+            sec_in_day = ist_sec - (ist_sec // 86400) * 86400
+            df = df[(sec_in_day >= 33300) & (sec_in_day < 55800)]
             df["volume"] = df["volume"].fillna(0.0)
             return df.set_index("timestamp") if len(df) >= 30 else None
         except Exception:
@@ -206,6 +210,10 @@ def fetch_binance_tf(binance_symbol: str, tf: str):
 
 
 def fetch_asset_tf_map(item: dict, host_idx: int) -> dict:
+    """
+    Fetches native timeframes directly from Binance for Crypto (avoiding boundary drift),
+    and fetches 5m data from Yahoo Finance for NSE Indices/Stocks.
+    """
     tf_map = {}
     if item["type"] == "CRYPTO":
         for tf in TIMEFRAMES:
@@ -243,6 +251,10 @@ def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
 
 
 def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
+    """
+    Aligns NSE intraday candles strictly to each IST trading day starting at 09:15 IST
+    (9:15, 9:45, 10:15, 10:45... for 30m) so 375-minute sessions never spill across overnight breaks.
+    """
     if tf == "5m":
         return df_5m
     step_mins = {"15m": 15, "30m": 30, "1h": 60}.get(tf, 15)
@@ -252,11 +264,17 @@ def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     ist_sec = ts_utc + 19800  # UTC + 5h30m
     ist_day = ist_sec // 86400
     sec_in_day = ist_sec - (ist_day * 86400)
-    sec_since_open = np.maximum(0, sec_in_day - 33300)  # 09:15:00 IST = 33,300s
+    valid_mask = (sec_in_day >= 33300) & (sec_in_day < 55800)
+    df_valid = df_5m[valid_mask]
+    if df_valid.empty:
+        return df_valid
+    ist_day = ist_day[valid_mask]
+    sec_in_day = sec_in_day[valid_mask]
+    sec_since_open = sec_in_day - 33300  # 09:15:00 IST = 33,300s
     bar_idx_in_day = sec_since_open // step_sec
 
     bucket_keys = (ist_day * 10000) + bar_idx_in_day
-    tmp = df_5m.copy()
+    tmp = df_valid.copy()
     tmp["_bucket"] = bucket_keys
     tmp["_ts"] = df_5m.index
 
@@ -272,15 +290,17 @@ def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
 
 def is_bar_closed(bar_start_ts: int, tf: str, now_ts: int, is_crypto: bool) -> bool:
     step_mins = {"5m": 5, "15m": 15, "30m": 30, "1h": 60, "1d": 1440}.get(tf, 5)
-    if step_mins >= 1440:
-        if is_crypto:
+    if is_crypto:
+        if step_mins >= 1440:
             return now_ts >= ((bar_start_ts // 86400) + 1) * 86400
-        ist_now = now_ts + 19800
-        bar_day = (bar_start_ts + 19800) // 86400
-        cur_day = ist_now // 86400
-        cur_sec_in_day = ist_now - cur_day * 86400
-        return cur_day > bar_day or cur_sec_in_day >= (15 * 3600 + 30 * 60)
-    return now_ts >= (bar_start_ts + step_mins * 60)
+        return now_ts >= (bar_start_ts + step_mins * 60)
+    bar_ist_sec = bar_start_ts + 19800
+    bar_day_start_utc = (bar_ist_sec // 86400) * 86400 - 19800
+    session_close_utc = bar_day_start_utc + 55800  # 15:30 IST in UTC
+    if step_mins >= 1440:
+        return now_ts >= session_close_utc
+    candle_end_utc = min(bar_start_ts + step_mins * 60, session_close_utc)
+    return now_ts >= candle_end_utc
 
 
 def compute_supertrend_series(df: pd.DataFrame, period: int, mult: float):
@@ -365,9 +385,13 @@ def run_scan():
             st_arr, dir_arr, highs, lows, closes, ts_arr = series
             n_bars = len(closes)
 
+            # Evaluate strictly closed candles when CLOSED_CANDLES_ONLY=true so signals never repaint
             end_bar = n_bars - 1
-            if CLOSED_CANDLES_ONLY and end_bar >= ST_PERIOD and not is_bar_closed(int(ts_arr[end_bar]), tf, now_ts, is_crypto):
-                end_bar -= 1
+            if CLOSED_CANDLES_ONLY:
+                while end_bar >= ST_PERIOD and not is_bar_closed(int(ts_arr[end_bar]), tf, now_ts, is_crypto):
+                    end_bar -= 1
+                if end_bar < ST_PERIOD:
+                    continue
 
             start_bar = max(ST_PERIOD, end_bar - lookback + 1)
             for bar_i in range(end_bar, start_bar - 1, -1):
