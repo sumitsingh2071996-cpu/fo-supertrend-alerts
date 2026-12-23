@@ -83,7 +83,6 @@ def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str
         return "TV", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
     if asset_type == "INDEX":
         return "Dhan", DHAN_WEB_INDEX_SLUGS.get(symbol_name, "https://web.dhan.co/")
-    # Direct Dhan Web scrip chart page (native Dhan Web chart, not tv.dhan.co)
     sym_slug = urllib.parse.quote(symbol_name)
     return "Dhan", f"https://web.dhan.co/charts/NSE:{sym_slug}"
 
