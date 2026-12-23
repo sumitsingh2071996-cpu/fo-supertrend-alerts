@@ -13,6 +13,7 @@ INDEX_TOUCH_TOL_PCT = float(os.getenv("INDEX_TOUCH_TOL_PCT", "0.15"))
 INDEX_NEARBY_TOL_PCT = float(os.getenv("INDEX_NEARBY_TOL_PCT", "0.35"))
 INDEX_CANDLE_LOOKBACK = int(os.getenv("INDEX_CANDLE_LOOKBACK", "2"))
 TOP_STOCK_PICKS = int(os.getenv("TOP_STOCK_PICKS", "10"))  # Top 10 Bull + Top 10 Bear by volume
+CLOSED_CANDLES_ONLY = os.getenv("CLOSED_CANDLES_ONLY", "true").strip().lower() == "true"
 
 TIMEFRAMES = ["5m", "15m", "30m"]
 STATE_FILE = "sent_alerts_state.json"
@@ -33,28 +34,31 @@ FO_INDICES = [
     {"ticker": "^BSESN", "fallbacks": [], "name": "SENSEX", "type": "INDEX", "prefix": ""},
 ]
 
+# Updated NSE F&O Underlyings List (reflects Tata Motors demerger -> TMPV, ICICIPRULI -> ICICILIFE, PEL merger exit, and recent additions)
 ALL_NSE_FO_TICKERS = (
-    "360ONE,ABB,ABCAPITAL,ABFRL,ACC,ADANIENSOL,ADANIENT,ADANIGREEN,ADANIPORTS,ALKEM,AMBER,AMBUJACEM,"
-    "ANGELONE,APLAPOLLO,APOLLOHOSP,APOLLOTYRE,ASHOKLEY,ASIANPAINT,ASTRAL,ATGL,AUBANK,AUROPHARMA,"
-    "AXISBANK,BAJAJ-AUTO,BAJAJFINSV,BAJFINANCE,BALKRISIND,BANDHANBNK,BANKBARODA,BANKINDIA,BDL,BEL,"
-    "BHARATFORG,BHARTIARTL,BHEL,BIOCON,BLUESTARCO,BOSCHLTD,BPCL,BRITANNIA,BSE,BSOFT,CAMS,CANBK,"
-    "CANFINHOME,CDSL,CESC,CGPOWER,CHAMBLFERT,CHOLAFIN,CIPLA,COALINDIA,COFORGE,COLPAL,CONCOR,"
-    "COROMANDEL,CROMPTON,CUB,CUMMINSIND,CYIENT,DABUR,DALBHARAT,DATAPATTNS,DEEPAKNTR,DELHIVERY,"
-    "DIVISLAB,DIXON,DLF,DMART,DRREDDY,EICHERMOT,ESCORTS,ETERNAL,EXIDEIND,FEDERALBNK,FORTIS,GAIL,"
-    "GLENMARK,GMRAIRPORT,GNFC,GODREJCP,GODREJPROP,GRANULES,GRASIM,GUJGASLTD,HAL,HAVELLS,HCLTECH,"
-    "HDFCAMC,HDFCBANK,HDFCLIFE,HEROMOTOCO,HFCL,HINDALCO,HINDCOPPER,HINDPETRO,HINDUNILVR,HUDCO,"
-    "ICICIBANK,ICICIGI,ICICIPRULI,IDEA,IDFCFIRSTB,IEX,IGL,IIFL,INDHOTEL,INDIACEM,INDIAMART,INDIGO,"
-    "INDUSINDBK,INDUSTOWER,INFY,INOXWIND,IOC,IPCALAB,IRB,IRCTC,IREDA,IRFC,ITC,JINDALSTEL,JIOFIN,"
-    "JKCEMENT,JSL,JSWENERGY,JSWSTEEL,JUBLFOOD,KALYANKJIL,KAYNES,KEI,KFINTECH,KOTAKBANK,KPITTECH,"
-    "KVB,LALPATHLAB,LAURUSLABS,LICHSGFIN,LICI,LODHA,LT,LTF,LTIM,LTTS,LUPIN,M&M,M&MFIN,MANAPPURAM,"
-    "MANKIND,MARICO,MARUTI,MAXHEALTH,MAZDOCK,MCX,METROPOLIS,MFSL,MGL,MOTHERSON,MPHASIS,MRF,"
-    "MUTHOOTFIN,NATIONALUM,NAUKRI,NAVINFLUOR,NBCC,NCC,NESTLEIND,NHPC,NMDC,NTPC,NYKAA,OBEROIRLTY,"
-    "OFSS,OIL,ONGC,PAGEIND,PATANJALI,PAYTM,PEL,PERSISTENT,PETRONET,PFC,PIDILITIND,PIIND,PNB,"
-    "PNBHOUSING,POLICYBZR,POLYCAB,POONAWALLA,POWERGRID,PRESTIGE,PVRINOX,RAMCOCEM,RBLBANK,RECLTD,"
-    "RELIANCE,RVNL,SAIL,SBICARD,SBILIFE,SBIN,SHREECEM,SHRIRAMFIN,SIEMENS,SJVN,SOLARINDS,SONACOMS,"
-    "SRF,SUNPHARMA,SUNTV,SUPREMEIND,SYNGENE,SYRMA,TATACHEM,TATACOMM,TATACONSUM,TATAELXSI,TATAMOTORS,"
-    "TATAPOWER,TATASTEEL,TATATECH,TCS,TECHM,TIINDIA,TITAGARH,TITAN,TORNTPHARM,TORNTPOWER,TRENT,"
-    "TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
+    "360ONE,ABB,ABCAPITAL,ABFRL,ACC,ACUTAAS,ADANIENSOL,ADANIENT,ADANIGREEN,ADANIPORTS,ADANIPOWER,"
+    "ALKEM,AMBER,AMBUJACEM,ANANDRATHI,ANGELONE,APARINDS,APLAPOLLO,APOLLOHOSP,APOLLOTYRE,ASHOKLEY,"
+    "ASIANPAINT,ASTRAL,ATHERENERG,ATGL,AUBANK,AUROPHARMA,AXISBANK,BAJAJ-AUTO,BAJAJFINSV,BAJFINANCE,"
+    "BALKRISIND,BANDHANBNK,BANKBARODA,BANKINDIA,BDL,BEL,BHARATFORG,BHARTIARTL,BHEL,BIOCON,"
+    "BLUESTARCO,BOSCHLTD,BPCL,BRITANNIA,BSE,BSOFT,CAMS,CANBK,CANFINHOME,CDSL,CESC,CGPOWER,"
+    "CHAMBLFERT,CHOLAFIN,CIPLA,COALINDIA,COCHINSHIP,COFORGE,COLPAL,CONCOR,COROMANDEL,CROMPTON,"
+    "CUB,CUMMINSIND,CYIENT,DABUR,DALBHARAT,DATAPATTNS,DEEPAKNTR,DELHIVERY,DIVISLAB,DIXON,DLF,"
+    "DMART,DRREDDY,EICHERMOT,ESCORTS,ETERNAL,EXIDEIND,FEDERALBNK,FORCEMOT,FORTIS,GAIL,GLENMARK,"
+    "GMRAIRPORT,GNFC,GODFRYPHLP,GODREJCP,GODREJPROP,GRANULES,GRASIM,GUJGASLTD,GVT&D,HAL,HAVELLS,"
+    "HCLTECH,HDFCAMC,HDFCBANK,HDFCLIFE,HEROMOTOCO,HFCL,HINDALCO,HINDCOPPER,HINDPETRO,HINDUNILVR,"
+    "HINDZINC,HUDCO,HYUNDAI,ICICIBANK,ICICIGI,ICICILIFE,IDEA,IDFCFIRSTB,IEX,IGL,IIFL,INDHOTEL,"
+    "INDIACEM,INDIAMART,INDIANB,INDIGO,INDUSINDBK,INDUSTOWER,INFY,INOXWIND,IOC,IPCALAB,IRB,IRCTC,"
+    "IREDA,IRFC,ITC,JINDALSTEL,JIOFIN,JKCEMENT,JSL,JSWENERGY,JSWSTEEL,JUBLFOOD,KALYANKJIL,KAYNES,"
+    "KEI,KFINTECH,KOTAKBANK,KPITTECH,KVB,LALPATHLAB,LAURUSLABS,LICHSGFIN,LICI,LODHA,LT,LTF,LTIM,"
+    "LTTS,LUPIN,M&M,M&MFIN,MAHABANK,MANAPPURAM,MANKIND,MARICO,MARUTI,MAXHEALTH,MAZDOCK,MCX,"
+    "METROPOLIS,MFSL,MGL,MOTHERSON,MPHASIS,MRF,MUTHOOTFIN,NATIONALUM,NAUKRI,NAVINFLUOR,NBCC,NCC,"
+    "NESTLEIND,NHPC,NMDC,NTPC,NYKAA,OBEROIRLTY,OFSS,OIL,ONGC,PAGEIND,PATANJALI,PAYTM,PERSISTENT,"
+    "PETRONET,PFC,PIDILITIND,PIIND,PNB,PNBHOUSING,POLICYBZR,POLYCAB,POONAWALLA,POWERGRID,"
+    "POWERINDIA,PRESTIGE,PVRINOX,RAMCOCEM,RBLBANK,RECLTD,RELIANCE,RVNL,SAIL,SBICARD,SBILIFE,SBIN,"
+    "SHREECEM,SHRIRAMFIN,SIEMENS,SJVN,SOLARINDS,SONACOMS,SRF,SUNPHARMA,SUNTV,SUPREMEIND,SYNGENE,"
+    "SYRMA,TATACHEM,TATACOMM,TATACONSUM,TATAELXSI,TATAPOWER,TATASTEEL,TATATECH,TCS,TECHM,TIINDIA,"
+    "TITAGARH,TITAN,TMPV,TORNTPHARM,TORNTPOWER,TRENT,TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,"
+    "UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
 ).split(",")
 
 SESSION = requests.Session()
@@ -180,33 +184,53 @@ def fetch_yahoo_ticker(ticker: str, host_idx: int):
     return None
 
 
-def fetch_5m_df(item: dict, host_idx: int):
-    if item["type"] == "CRYPTO":
-        for ep in [
-            f"https://data-api.binance.vision/api/v3/klines?symbol={item['binance']}&interval=5m&limit=300",
-            f"https://api.binance.com/api/v3/klines?symbol={item['binance']}&interval=5m&limit=300",
-        ]:
-            try:
-                r = SESSION.get(ep, timeout=8)
-                if r.status_code == 200 and isinstance(r.json(), list) and len(r.json()) > 30:
-                    df = pd.DataFrame(r.json(), columns=["open_time","open","high","low","close","vol","close_time","qav","trades","tbbav","tbqav","ignore"])
-                    df["timestamp"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
-                    for col in ["high", "low", "close"]:
-                        df[col] = df[col].astype(float)
-                    df["volume"] = df["vol"].astype(float)
-                    return df[["timestamp", "high", "low", "close", "volume"]].set_index("timestamp")
-            except Exception:
-                continue
-        return None
-    for tk in [item["ticker"]] + item.get("fallbacks", []):
-        df = fetch_yahoo_ticker(tk, host_idx)
-        if df is not None:
-            return df
+def fetch_binance_tf(binance_symbol: str, tf: str):
+    b_map = {"5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "1d": "1d"}
+    b_int = b_map.get(tf, "5m")
+    for ep in [
+        f"https://data-api.binance.vision/api/v3/klines?symbol={binance_symbol}&interval={b_int}&limit=200",
+        f"https://api.binance.com/api/v3/klines?symbol={binance_symbol}&interval={b_int}&limit=200",
+    ]:
+        try:
+            r = SESSION.get(ep, timeout=8)
+            if r.status_code == 200 and isinstance(r.json(), list) and len(r.json()) > 30:
+                df = pd.DataFrame(r.json(), columns=["open_time","open","high","low","close","vol","close_time","qav","trades","tbbav","tbqav","ignore"])
+                df["timestamp"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
+                for col in ["high", "low", "close"]:
+                    df[col] = df[col].astype(float)
+                df["volume"] = df["vol"].astype(float)
+                return df[["timestamp", "high", "low", "close", "volume"]].set_index("timestamp")
+        except Exception:
+            continue
     return None
 
 
+def fetch_asset_tf_map(item: dict, host_idx: int) -> dict:
+    tf_map = {}
+    if item["type"] == "CRYPTO":
+        for tf in TIMEFRAMES:
+            df_tf = fetch_binance_tf(item["binance"], tf)
+            if df_tf is not None:
+                tf_map[tf] = df_tf
+        return tf_map
+
+    df_5m = None
+    for tk in [item["ticker"]] + item.get("fallbacks", []):
+        df_5m = fetch_yahoo_ticker(tk, host_idx)
+        if df_5m is not None:
+            break
+    if df_5m is None:
+        return tf_map
+
+    tf_map["5m"] = df_5m
+    for tf in TIMEFRAMES:
+        if tf != "5m":
+            tf_map[tf] = resample_nse_session_aligned(df_5m, tf)
+    return tf_map
+
+
 def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
-    if len(df_5m) < 5 or "volume" not in df_5m.columns:
+    if df_5m is None or len(df_5m) < 5 or "volume" not in df_5m.columns:
         return 0.0, 0.0
     vols = df_5m["volume"].to_numpy(dtype=float)
     closes = df_5m["close"].to_numpy(dtype=float)
@@ -218,13 +242,45 @@ def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
     return rvol, turnover_cr
 
 
-def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
+def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     if tf == "5m":
         return df_5m
-    rule = {"15m": "15min", "30m": "30min", "1h": "60min"}.get(tf, "15min")
-    return df_5m.resample(rule, origin="1970-01-01 03:45:00+00:00").agg({
-        "high": "max", "low": "min", "close": "last", "volume": "sum"
-    }).dropna(subset=["high", "low", "close"])
+    step_mins = {"15m": 15, "30m": 30, "1h": 60}.get(tf, 15)
+    step_sec = step_mins * 60
+
+    ts_utc = df_5m.index.astype("int64") // 10**9
+    ist_sec = ts_utc + 19800  # UTC + 5h30m
+    ist_day = ist_sec // 86400
+    sec_in_day = ist_sec - (ist_day * 86400)
+    sec_since_open = np.maximum(0, sec_in_day - 33300)  # 09:15:00 IST = 33,300s
+    bar_idx_in_day = sec_since_open // step_sec
+
+    bucket_keys = (ist_day * 10000) + bar_idx_in_day
+    tmp = df_5m.copy()
+    tmp["_bucket"] = bucket_keys
+    tmp["_ts"] = df_5m.index
+
+    grouped = tmp.groupby("_bucket", sort=True).agg(
+        timestamp=("_ts", "first"),
+        high=("high", "max"),
+        low=("low", "min"),
+        close=("close", "last"),
+        volume=("volume", "sum"),
+    )
+    return grouped.set_index("timestamp").dropna(subset=["high", "low", "close"])
+
+
+def is_bar_closed(bar_start_ts: int, tf: str, now_ts: int, is_crypto: bool) -> bool:
+    step_mins = {"5m": 5, "15m": 15, "30m": 30, "1h": 60, "1d": 1440}.get(tf, 5)
+    if step_mins >= 1440:
+        if is_crypto:
+            return now_ts >= ((bar_start_ts // 86400) + 1) * 86400
+        ist_now = now_ts + 19800
+        bar_day = (bar_start_ts + 19800) // 86400
+        cur_day = ist_now // 86400
+        cur_sec_in_day = ist_now - cur_day * 86400
+        return cur_day > bar_day or cur_sec_in_day >= (15 * 3600 + 30 * 60)
+    return now_ts >= (bar_start_ts + step_mins * 60)
 
 
 def compute_supertrend_series(df: pd.DataFrame, period: int, mult: float):
@@ -274,6 +330,7 @@ def classify_candle(high: float, low: float, close: float, st_val: float, st_dir
 
 def run_scan():
     now_ist = datetime.now(IST)
+    now_ts = int(now_ist.timestamp())
     nse_open = is_nse_market_open(now_ist) or (os.getenv("FORCE_NSE_SCAN", "false").lower() == "true")
     watchlist = list(CRYPTO_ASSETS)
     if nse_open:
@@ -286,24 +343,34 @@ def run_scan():
     ok_count = 0
 
     for idx, item in enumerate(watchlist):
-        df_5m = fetch_5m_df(item, idx)
-        if df_5m is None:
+        tf_map = fetch_asset_tf_map(item, idx)
+        if not tf_map:
             continue
         ok_count += 1
+        is_crypto = item["type"] == "CRYPTO"
         is_priority = item["type"] in ("INDEX", "CRYPTO")
-        rvol, turnover_cr = compute_5m_liquidity(df_5m) if item["type"] == "STOCK" else (1.0, 0.0)
+        rvol, turnover_cr = compute_5m_liquidity(tf_map.get("5m")) if item["type"] == "STOCK" else (1.0, 0.0)
 
         touch_tol = INDEX_TOUCH_TOL_PCT if is_priority else STOCK_TOUCH_TOL_PCT
         nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
         lookback = INDEX_CANDLE_LOOKBACK if is_priority else 1
 
         for tf in TIMEFRAMES:
-            series = compute_supertrend_series(resample_ohlc(df_5m, tf), ST_PERIOD, ST_MULT)
+            df_tf = tf_map.get(tf)
+            if df_tf is None:
+                continue
+            series = compute_supertrend_series(df_tf, ST_PERIOD, ST_MULT)
             if series is None:
                 continue
             st_arr, dir_arr, highs, lows, closes, ts_arr = series
             n_bars = len(closes)
-            for bar_i in range(n_bars - 1, max(ST_PERIOD, n_bars - lookback) - 1, -1):
+
+            end_bar = n_bars - 1
+            if CLOSED_CANDLES_ONLY and end_bar >= ST_PERIOD and not is_bar_closed(int(ts_arr[end_bar]), tf, now_ts, is_crypto):
+                end_bar -= 1
+
+            start_bar = max(ST_PERIOD, end_bar - lookback + 1)
+            for bar_i in range(end_bar, start_bar - 1, -1):
                 st_val, st_dir = float(st_arr[bar_i]), int(dir_arr[bar_i])
                 close, candle_ts = float(closes[bar_i]), int(ts_arr[bar_i])
                 hit_type, side_lbl, dist_pct = classify_candle(float(highs[bar_i]), float(lows[bar_i]), close, st_val, st_dir, touch_tol, nearby_tol)
