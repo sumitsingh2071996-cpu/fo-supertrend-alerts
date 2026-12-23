@@ -56,11 +56,6 @@ ALL_NSE_FO_TICKERS = (
     "TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
 ).split(",")
 
-DHAN_OVERRIDES = {
-    "NIFTY 50": "NSE:NIFTY", "BANKNIFTY": "NSE:BANKNIFTY", "FINNIFTY": "NSE:CNXFINANCE",
-    "MIDCPNIFTY": "NSE:NIFTYMIDCAP150", "SENSEX": "BSE:SENSEX",
-    "BAJAJ-AUTO": "NSE:BAJAJ-AUTO", "M&M": "NSE:M&M", "M&MFIN": "NSE:M&MFIN",
-}
 CRYPTO_TV = {"BTC-USD": "BINANCE:BTCUSDT", "ETH-USD": "BINANCE:ETHUSDT"}
 
 SESSION = requests.Session()
@@ -79,8 +74,7 @@ def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str
     if asset_type == "CRYPTO":
         tv_sym = CRYPTO_TV.get(symbol_name, "BINANCE:BTCUSDT")
         return "TV", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
-    dhan_sym = DHAN_OVERRIDES.get(symbol_name, f"NSE:{symbol_name}")
-    return "Dhan", f"https://tv.dhan.co/?symbol={urllib.parse.quote(dhan_sym)}&interval={tv_int}"
+    return "Dhan", "https://charts.dhan.co/"
 
 
 def load_state() -> set:
