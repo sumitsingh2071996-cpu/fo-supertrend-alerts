@@ -8,13 +8,21 @@ import pandas as pd
 import numpy as np
 
 # ============================================================
-# CONFIGURATION (Anti-Spam Batched Digest + High-Conviction Filters)
+# CONFIGURATION (v3: Index + Crypto 2-Candle Lookback & Nearby Alerts)
 # ============================================================
 ST_PERIOD = int(os.getenv("ST_PERIOD", "10"))
 ST_MULT = float(os.getenv("ST_MULT", "3.0"))
-NEARBY_TOL_PCT = float(os.getenv("NEARBY_TOL_PCT", "0.35"))   # 0.35% Nearby Proximity Band
-TOUCH_TOL_PCT = float(os.getenv("TOUCH_TOL_PCT", "0.08"))     # 0.08% Touch Wick Tolerance
-ALERT_MODE = os.getenv("ALERT_MODE", "TOUCHED_ONLY").strip().upper()  # "TOUCHED_ONLY" or "ALL"
+
+# Tolerances for 215+ NSE F&O Stocks (Strict to prevent spam)
+STOCK_TOUCH_TOL_PCT = float(os.getenv("TOUCH_TOL_PCT", "0.08"))
+STOCK_NEARBY_TOL_PCT = float(os.getenv("NEARBY_TOL_PCT", "0.35"))
+STOCK_ALERT_MODE = os.getenv("ALERT_MODE", "TOUCHED_ONLY").strip().upper()  # "TOUCHED_ONLY" or "ALL"
+
+# Tolerances for Indices (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX) & Crypto
+INDEX_TOUCH_TOL_PCT = float(os.getenv("INDEX_TOUCH_TOL_PCT", "0.15"))
+INDEX_NEARBY_TOL_PCT = float(os.getenv("INDEX_NEARBY_TOL_PCT", "0.35"))
+INDEX_CANDLE_LOOKBACK = int(os.getenv("INDEX_CANDLE_LOOKBACK", "2"))  # Checks both forming (-1) and previous closed (-2) candle
+
 TIMEFRAMES = ["5m", "15m", "30m"]
 STATE_FILE = "sent_alerts_state.json"
 
@@ -29,11 +37,11 @@ CRYPTO_ASSETS = [
 ]
 
 FO_INDICES = [
-    {"ticker": "^NSEI", "name": "NIFTY 50", "type": "INDEX", "prefix": ""},
-    {"ticker": "^NSEBANK", "name": "BANKNIFTY", "type": "INDEX", "prefix": ""},
-    {"ticker": "NIFTY_FIN_SERVICE.NS", "name": "FINNIFTY", "type": "INDEX", "prefix": ""},
-    {"ticker": "NIFTY_MID_SELECT.NS", "name": "MIDCPNIFTY", "type": "INDEX", "prefix": ""},
-    {"ticker": "^BSESN", "name": "SENSEX", "type": "INDEX", "prefix": ""},
+    {"ticker": "^NSEI", "fallbacks": [], "name": "NIFTY 50", "type": "INDEX", "prefix": ""},
+    {"ticker": "^NSEBANK", "fallbacks": [], "name": "BANKNIFTY", "type": "INDEX", "prefix": ""},
+    {"ticker": "NIFTY_FIN_SERVICE.NS", "fallbacks": ["^CNXFIN"], "name": "FINNIFTY", "type": "INDEX", "prefix": ""},
+    {"ticker": "NIFTY_MID_SELECT.NS", "fallbacks": ["^NSEMDCP50"], "name": "MIDCPNIFTY", "type": "INDEX", "prefix": ""},
+    {"ticker": "^BSESN", "fallbacks": [], "name": "SENSEX", "type": "INDEX", "prefix": ""},
 ]
 
 ALL_NSE_FO_TICKERS = [
@@ -151,32 +159,9 @@ def send_telegram_chunked(lines: list[str]):
             print(f"Telegram send error: {e}")
 
 
-def fetch_5m_df(item: dict, host_idx: int):
-    if item["type"] == "CRYPTO":
-        endpoints = [
-            f"https://data-api.binance.vision/api/v3/klines?symbol={item['binance']}&interval=5m&limit=300",
-            f"https://api.binance.com/api/v3/klines?symbol={item['binance']}&interval=5m&limit=300",
-        ]
-        for ep in endpoints:
-            try:
-                r = SESSION.get(ep, timeout=8)
-                if r.status_code == 200:
-                    rows = r.json()
-                    if isinstance(rows, list) and len(rows) > 30:
-                        df = pd.DataFrame(rows, columns=[
-                            "open_time", "open", "high", "low", "close", "vol",
-                            "close_time", "qav", "trades", "tbbav", "tbqav", "ignore"
-                        ])
-                        df["timestamp"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
-                        for col in ["high", "low", "close"]:
-                            df[col] = df[col].astype(float)
-                        return df[["timestamp", "high", "low", "close"]].set_index("timestamp")
-            except Exception:
-                continue
-        return None
-
+def fetch_yahoo_ticker(ticker: str, host_idx: int):
     host = "query1.finance.yahoo.com" if host_idx % 2 == 0 else "query2.finance.yahoo.com"
-    encoded = urllib.parse.quote(item["ticker"])
+    encoded = urllib.parse.quote(ticker)
     url = f"https://{host}/v8/finance/chart/{encoded}?range=1mo&interval=5m"
     for _ in range(2):
         try:
@@ -210,6 +195,38 @@ def fetch_5m_df(item: dict, host_idx: int):
     return None
 
 
+def fetch_5m_df(item: dict, host_idx: int):
+    if item["type"] == "CRYPTO":
+        endpoints = [
+            f"https://data-api.binance.vision/api/v3/klines?symbol={item['binance']}&interval=5m&limit=300",
+            f"https://api.binance.com/api/v3/klines?symbol={item['binance']}&interval=5m&limit=300",
+        ]
+        for ep in endpoints:
+            try:
+                r = SESSION.get(ep, timeout=8)
+                if r.status_code == 200:
+                    rows = r.json()
+                    if isinstance(rows, list) and len(rows) > 30:
+                        df = pd.DataFrame(rows, columns=[
+                            "open_time", "open", "high", "low", "close", "vol",
+                            "close_time", "qav", "trades", "tbbav", "tbqav", "ignore"
+                        ])
+                        df["timestamp"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
+                        for col in ["high", "low", "close"]:
+                            df[col] = df[col].astype(float)
+                        return df[["timestamp", "high", "low", "close"]].set_index("timestamp")
+            except Exception:
+                continue
+        return None
+
+    tickers_to_try = [item["ticker"]] + item.get("fallbacks", [])
+    for tk in tickers_to_try:
+        df = fetch_yahoo_ticker(tk, host_idx)
+        if df is not None:
+            return df
+    return None
+
+
 def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     if tf == "5m":
         return df_5m
@@ -222,10 +239,11 @@ def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     }).dropna()
 
 
-def compute_supertrend(df: pd.DataFrame, period: int, mult: float):
+def compute_supertrend_series(df: pd.DataFrame, period: int, mult: float):
     highs = df["high"].to_numpy(dtype=float)
     lows = df["low"].to_numpy(dtype=float)
     closes = df["close"].to_numpy(dtype=float)
+    timestamps = df.index.astype("int64") // 10**9
     n = len(closes)
     if n < period + 2:
         return None
@@ -265,13 +283,13 @@ def compute_supertrend(df: pd.DataFrame, period: int, mult: float):
             direction[i] = -1 if closes[i] < lower[i] else 1
         st[i] = lower[i] if direction[i] == 1 else upper[i]
 
-    return st[-1], int(direction[-1]), highs[-1], lows[-1], closes[-1], int(df.index[-1].timestamp())
+    return st, direction, highs, lows, closes, timestamps
 
 
-def classify_candle(high: float, low: float, close: float, st_val: float, st_dir: int):
+def classify_candle(high: float, low: float, close: float, st_val: float, st_dir: int, touch_tol_pct: float, nearby_tol_pct: float):
     dist_pct = abs(close - st_val) / st_val
-    touch_buf = st_val * (TOUCH_TOL_PCT / 100.0)
-    nearby_tol = NEARBY_TOL_PCT / 100.0
+    touch_buf = st_val * (touch_tol_pct / 100.0)
+    nearby_tol = nearby_tol_pct / 100.0
 
     if st_dir == 1:
         if low <= (st_val + touch_buf) and close >= (st_val - touch_buf):
@@ -298,9 +316,10 @@ def run_scan():
         for sym in ALL_NSE_FO_TICKERS:
             watchlist.append({"ticker": f"{sym}.NS", "name": sym, "type": "STOCK", "prefix": "₹"})
 
-    print(f"[{now_ist.strftime('%Y-%m-%d %H:%M IST')}] Scanning {len(watchlist)} instruments (Mode={ALERT_MODE})...")
+    print(f"[{now_ist.strftime('%Y-%m-%d %H:%M IST')}] Scanning {len(watchlist)} instruments (Index Lookback={INDEX_CANDLE_LOOKBACK} candles, Stock Mode={STOCK_ALERT_MODE})...")
 
     sent_keys = load_state()
+    index_crypto_hits = []
     touched_hits = []
     nearby_hits = []
     ok_count = 0
@@ -308,46 +327,81 @@ def run_scan():
     for idx, item in enumerate(watchlist):
         df_5m = fetch_5m_df(item, idx)
         if df_5m is None:
+            if item["type"] == "INDEX":
+                print(f"[WARN] Failed to fetch index data for {item['name']} ({item['ticker']})")
             continue
         ok_count += 1
 
+        is_priority = item["type"] in ("INDEX", "CRYPTO")
+        touch_tol = INDEX_TOUCH_TOL_PCT if is_priority else STOCK_TOUCH_TOL_PCT
+        nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
+        lookback = INDEX_CANDLE_LOOKBACK if is_priority else 1
+
         for tf in TIMEFRAMES:
             df_tf = resample_ohlc(df_5m, tf)
-            res = compute_supertrend(df_tf, ST_PERIOD, ST_MULT)
-            if res is None:
-                continue
-            st_val, st_dir, high, low, close, candle_ts = res
-            hit_type, side_lbl, dist_pct = classify_candle(high, low, close, st_val, st_dir)
-
-            if hit_type == "NONE":
-                continue
-            if ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED":
+            series = compute_supertrend_series(df_tf, ST_PERIOD, ST_MULT)
+            if series is None:
                 continue
 
-            alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
-            if alert_key not in sent_keys:
-                sent_keys.add(alert_key)
-                p = item["prefix"]
-                tv_url = get_tv_url(item["name"], tf)
-                icon = "₿" if item["type"] == "CRYPTO" else ("📊" if item["type"] == "INDEX" else "📈")
-                entry = (
-                    f"{icon} *{item['name']}* (`{tf}`) • {side_lbl} | "
-                    f"LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [TV]({tv_url})"
+            st_arr, dir_arr, highs, lows, closes, ts_arr = series
+            n_bars = len(closes)
+            start_bar = max(ST_PERIOD, n_bars - lookback)
+
+            # Scan from newest candle (-1) back through lookback window
+            for bar_i in range(n_bars - 1, start_bar - 1, -1):
+                st_val = float(st_arr[bar_i])
+                st_dir = int(dir_arr[bar_i])
+                high = float(highs[bar_i])
+                low = float(lows[bar_i])
+                close = float(closes[bar_i])
+                candle_ts = int(ts_arr[bar_i])
+
+                hit_type, side_lbl, dist_pct = classify_candle(
+                    high, low, close, st_val, st_dir, touch_tol, nearby_tol
                 )
-                if hit_type == "TOUCHED":
-                    touched_hits.append((dist_pct, entry))
-                else:
-                    nearby_hits.append((dist_pct, entry))
 
-        if item["type"] != "CRYPTO" and (idx + 1) % 10 == 0:
+                if hit_type == "NONE":
+                    continue
+
+                # Stocks follow STOCK_ALERT_MODE (default TOUCHED_ONLY); Indices & Crypto alert on both TOUCHED and NEARBY
+                if not is_priority and STOCK_ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED":
+                    continue
+
+                alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
+                if alert_key not in sent_keys:
+                    sent_keys.add(alert_key)
+                    p = item["prefix"]
+                    tv_url = get_tv_url(item["name"], tf)
+                    candle_ist = datetime.fromtimestamp(candle_ts, tz=IST).strftime("%I:%M %p")
+                    badge = "🎯" if hit_type == "TOUCHED" else "📍"
+
+                    if is_priority:
+                        icon = "₿" if item["type"] == "CRYPTO" else "📊"
+                        entry = (
+                            f"{icon} *{item['name']}* (`{tf}` @ {candle_ist}) • {badge} *{hit_type}* ({side_lbl})\n"
+                            f"   LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [TV]({tv_url})"
+                        )
+                        index_crypto_hits.append((0 if hit_type == "TOUCHED" else 1, dist_pct, entry))
+                    else:
+                        entry = (
+                            f"📈 *{item['name']}* (`{tf}`) • {side_lbl} | "
+                            f"LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [TV]({tv_url})"
+                        )
+                        if hit_type == "TOUCHED":
+                            touched_hits.append((dist_pct, entry))
+                        else:
+                            nearby_hits.append((dist_pct, entry))
+
+        if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
 
     save_state(sent_keys)
 
-    total_new = len(touched_hits) + len(nearby_hits)
-    print(f"Completed: OK={ok_count}/{len(watchlist)} | New Matches={total_new}")
+    total_new = len(index_crypto_hits) + len(touched_hits) + len(nearby_hits)
+    print(f"Completed: OK={ok_count}/{len(watchlist)} | New Matches={total_new} (Idx/Crypto={len(index_crypto_hits)}, Stocks={len(touched_hits)+len(nearby_hits)})")
 
     if total_new > 0:
+        index_crypto_hits.sort(key=lambda x: (x[0], x[1]))
         touched_hits.sort(key=lambda x: x[0])
         nearby_hits.sort(key=lambda x: x[0])
 
@@ -355,11 +409,14 @@ def run_scan():
             f"🔔 *Supertrend({ST_PERIOD},{int(ST_MULT)}) Scan* • `{now_ist.strftime('%I:%M %p IST')}`",
             f"⚡ [Open Dhan Live Charts](https://tv.dhan.co/)",
         ]
+        if index_crypto_hits:
+            digest_lines.append(f"\n*🚨 INDICES & CRYPTO ({len(index_crypto_hits)})*")
+            digest_lines.extend([x[2] for x in index_crypto_hits])
         if touched_hits:
-            digest_lines.append(f"\n*🎯 TOUCHED ST ({len(touched_hits)}) — ≤{TOUCH_TOL_PCT}%*")
+            digest_lines.append(f"\n*🎯 F&O STOCKS TOUCHED ({len(touched_hits)}) — ≤{STOCK_TOUCH_TOL_PCT}%*")
             digest_lines.extend([x[1] for x in touched_hits])
         if nearby_hits:
-            digest_lines.append(f"\n*📍 NEARBY ST ({len(nearby_hits)}) — ≤{NEARBY_TOL_PCT}%*")
+            digest_lines.append(f"\n*📍 F&O STOCKS NEARBY ({len(nearby_hits)}) — ≤{STOCK_NEARBY_TOL_PCT}%*")
             digest_lines.extend([x[1] for x in nearby_hits])
 
         send_telegram_chunked(digest_lines)
