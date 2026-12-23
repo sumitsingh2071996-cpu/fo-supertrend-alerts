@@ -56,7 +56,18 @@ ALL_NSE_FO_TICKERS = (
     "TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
 ).split(",")
 
-CRYPTO_TV = {"BTC-USD": "BINANCE:BTCUSDT", "ETH-USD": "BINANCE:ETHUSDT"}
+TV_SYMBOL_OVERRIDES = {
+    "NIFTY 50": "NSE:NIFTY",
+    "BANKNIFTY": "NSE:BANKNIFTY",
+    "FINNIFTY": "NSE:CNXFINANCE",
+    "MIDCPNIFTY": "NSE:NIFTYMIDCAP150",
+    "SENSEX": "BSE:SENSEX",
+    "BTC-USD": "BINANCE:BTCUSDT",
+    "ETH-USD": "BINANCE:ETHUSDT",
+    "BAJAJ-AUTO": "NSE:BAJAJ_AUTO",
+    "M&M": "NSE:M_M",
+    "M&MFIN": "NSE:M_MFIN",
+}
 
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
@@ -71,10 +82,8 @@ def is_nse_market_open(now_ist: datetime) -> bool:
 
 def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str]:
     tv_int = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "1D"}.get(tf, "15")
-    if asset_type == "CRYPTO":
-        tv_sym = CRYPTO_TV.get(symbol_name, "BINANCE:BTCUSDT")
-        return "TV", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
-    return "Dhan", "https://charts.dhan.co/"
+    tv_sym = TV_SYMBOL_OVERRIDES.get(symbol_name, f"NSE:{symbol_name.replace('-', '_').replace('&', '_')}")
+    return "Chart", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
 
 
 def load_state() -> set:
@@ -124,7 +133,7 @@ def fmt_px(val: float, prefix: str) -> str:
 def build_inline_table(title: str, rows: list[dict], include_status_col: bool = False) -> str:
     out = [f"<b>{html.escape(title)}</b>"]
     if include_status_col:
-        out.append("<code>SYMBOL     LINK  TF  STG   LTP      ST    DST%</code>")
+        out.append("<code>SYMBOL     LINK   TF  STG   LTP      ST    DST%</code>")
         for r in rows:
             sym_pad = f"{r['name'][:10]:<10}"
             stg = ("T-" if r["hit_type"] == "TOUCHED" else "N-") + ("BL" if r["side"] == "Bull" else "BR")
@@ -132,7 +141,7 @@ def build_inline_table(title: str, rows: list[dict], include_status_col: bool = 
             metrics = f"{r['tf']:<3} {stg:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
             out.append(f"<code>{html.escape(sym_pad)}</code> {link} <code>{html.escape(metrics)}</code>")
     else:
-        out.append("<code>SYMBOL      LINK  TF  SIDE  LTP      ST    DST%</code>")
+        out.append("<code>SYMBOL      LINK   TF  SIDE  LTP      ST    DST%</code>")
         for r in rows:
             sym_pad = f"{r['name'][:11]:<11}"
             link = f'<a href="{html.escape(r["chart_url"], quote=True)}">[{r["link_lbl"]}]</a>'
@@ -309,7 +318,7 @@ def run_scan():
         stock_touched_rows.sort(key=lambda r: r["dist_pct"])
         stock_nearby_rows.sort(key=lambda r: r["dist_pct"])
 
-        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code>']
+        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code> • <a href="https://charts.dhan.co/">Open Dhan</a>']
         if index_rows:
             blocks.append(build_inline_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, include_status_col=True))
         if crypto_rows:
