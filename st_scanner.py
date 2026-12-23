@@ -74,13 +74,13 @@ def is_nse_market_open(now_ist: datetime) -> bool:
     return 555 <= mins <= 935
 
 
-def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> str:
+def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str]:
     tv_int = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "1D"}.get(tf, "15")
     if asset_type == "CRYPTO":
         tv_sym = CRYPTO_TV.get(symbol_name, "BINANCE:BTCUSDT")
-        return f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
+        return "TV", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
     dhan_sym = DHAN_OVERRIDES.get(symbol_name, f"NSE:{symbol_name}")
-    return f"https://tv.dhan.co/?symbol={urllib.parse.quote(dhan_sym)}&interval={tv_int}"
+    return "Dhan", f"https://tv.dhan.co/?symbol={urllib.parse.quote(dhan_sym)}&interval={tv_int}"
 
 
 def load_state() -> set:
@@ -127,22 +127,27 @@ def fmt_px(val: float, prefix: str) -> str:
     return f"{prefix}{val:,.0f}" if val >= 10000 else f"{prefix}{val:,.1f}"
 
 
-def build_table_block(title: str, rows: list[dict], include_status_col: bool = False) -> str:
+def build_inline_table(title: str, rows: list[dict], include_status_col: bool = False) -> str:
+    """
+    Renders aligned monospace columns with a clickable [Dhan] or [TV] link directly beside every symbol.
+    """
+    out = [f"<b>{html.escape(title)}</b>"]
     if include_status_col:
-        header = f"{'SYMBOL':<10} {'TF':<3} {'STG':<4} {'LTP':>8} {'ST':>8} {'DST%':>5}"
-        lines = [header, "-" * len(header)]
+        out.append("<code>SYMBOL     LINK  TF  STG   LTP      ST    DST%</code>")
         for r in rows:
+            sym_pad = f"{r['name'][:10]:<10}"
             stg = ("T-" if r["hit_type"] == "TOUCHED" else "N-") + ("BL" if r["side"] == "Bull" else "BR")
-            lines.append(f"{r['name'][:10]:<10} {r['tf']:<3} {stg:<4} {fmt_px(r['close'], r['prefix']):>8} {fmt_px(r['st'], r['prefix']):>8} {r['dist_pct']:>5.2f}")
+            link = f'<a href="{html.escape(r["chart_url"], quote=True)}">[{r["link_lbl"]}]</a>'
+            metrics = f"{r['tf']:<3} {stg:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
+            out.append(f"<code>{html.escape(sym_pad)}</code> {link} <code>{html.escape(metrics)}</code>")
     else:
-        header = f"{'SYMBOL':<11} {'TF':<3} {'SIDE':<4} {'LTP':>8} {'ST':>8} {'DST%':>5}"
-        lines = [header, "-" * len(header)]
+        out.append("<code>SYMBOL      LINK  TF  SIDE  LTP      ST    DST%</code>")
         for r in rows:
-            lines.append(f"{r['name'][:11]:<11} {r['tf']:<3} {r['side']:<4} {fmt_px(r['close'], r['prefix']):>8} {fmt_px(r['st'], r['prefix']):>8} {r['dist_pct']:>5.2f}")
-    pre_html = f"<b>{html.escape(title)}</b>\n<pre>{html.escape(chr(10).join(lines))}</pre>"
-    links = [f'<a href="{html.escape(r["chart_url"], quote=True)}">{html.escape(r["name"])}({html.escape(r["tf"])})</a>' for r in rows]
-    grouped = [" • ".join(links[i:i + 4]) for i in range(0, len(links), 4)]
-    return f"{pre_html}\n📊 <b>Charts:</b> " + "\n".join(grouped)
+            sym_pad = f"{r['name'][:11]:<11}"
+            link = f'<a href="{html.escape(r["chart_url"], quote=True)}">[{r["link_lbl"]}]</a>'
+            metrics = f"{r['tf']:<3} {r['side']:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
+            out.append(f"<code>{html.escape(sym_pad)}</code> {link} <code>{html.escape(metrics)}</code>")
+    return "\n".join(out)
 
 
 def fetch_yahoo_ticker(ticker: str, host_idx: int):
@@ -285,7 +290,12 @@ def run_scan():
                 alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
                 if alert_key not in sent_keys:
                     sent_keys.add(alert_key)
-                    row = {"name": item["name"], "tf": tf, "hit_type": hit_type, "side": side_lbl, "close": close, "st": st_val, "dist_pct": dist_pct, "prefix": item["prefix"], "chart_url": get_chart_link(item["name"], item["type"], tf)}
+                    link_lbl, chart_url = get_chart_link(item["name"], item["type"], tf)
+                    row = {
+                        "name": item["name"], "tf": tf, "hit_type": hit_type, "side": side_lbl,
+                        "close": close, "st": st_val, "dist_pct": dist_pct, "prefix": item["prefix"],
+                        "link_lbl": link_lbl, "chart_url": chart_url
+                    }
                     if item["type"] == "INDEX":
                         index_rows.append(row)
                     elif item["type"] == "CRYPTO":
@@ -308,15 +318,15 @@ def run_scan():
         stock_touched_rows.sort(key=lambda r: r["dist_pct"])
         stock_nearby_rows.sort(key=lambda r: r["dist_pct"])
 
-        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code> • <a href="https://tv.dhan.co/">Open Dhan</a>']
+        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code>']
         if index_rows:
-            blocks.append(build_table_block(f"📊 INDICES TABLE ({len(index_rows)}) [T=Touch, N=Near]", index_rows, include_status_col=True))
+            blocks.append(build_inline_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, include_status_col=True))
         if crypto_rows:
-            blocks.append(build_table_block(f"₿ CRYPTO TABLE ({len(crypto_rows)}) [T=Touch, N=Near]", crypto_rows, include_status_col=True))
+            blocks.append(build_inline_table(f"₿ CRYPTO ({len(crypto_rows)}) • T=Touch, N=Near", crypto_rows, include_status_col=True))
         if stock_touched_rows:
-            blocks.append(build_table_block(f"🎯 F&O STOCKS TOUCHED TABLE ({len(stock_touched_rows)}) ≤{STOCK_TOUCH_TOL_PCT}%", stock_touched_rows, include_status_col=False))
+            blocks.append(build_inline_table(f"🎯 F&O STOCKS TOUCHED ({len(stock_touched_rows)}) • ≤{STOCK_TOUCH_TOL_PCT}%", stock_touched_rows, include_status_col=False))
         if stock_nearby_rows:
-            blocks.append(build_table_block(f"📍 F&O STOCKS NEARBY TABLE ({len(stock_nearby_rows)}) ≤{STOCK_NEARBY_TOL_PCT}%", stock_nearby_rows, include_status_col=False))
+            blocks.append(build_inline_table(f"📍 F&O STOCKS NEARBY ({len(stock_nearby_rows)}) • ≤{STOCK_NEARBY_TOL_PCT}%", stock_nearby_rows, include_status_col=False))
         send_telegram_html_blocks(blocks)
 
 
