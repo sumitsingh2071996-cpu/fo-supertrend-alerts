@@ -13,6 +13,10 @@ INDEX_TOUCH_TOL_PCT = float(os.getenv("INDEX_TOUCH_TOL_PCT", "0.15"))
 INDEX_NEARBY_TOL_PCT = float(os.getenv("INDEX_NEARBY_TOL_PCT", "0.35"))
 INDEX_CANDLE_LOOKBACK = int(os.getenv("INDEX_CANDLE_LOOKBACK", "2"))
 
+# Intraday Volume & Liquidity Filter for NSE F&O Stocks
+MIN_REL_VOL = float(os.getenv("MIN_REL_VOL", "1.3"))          # Current bar volume >= 1.3x 20-bar avg volume
+MIN_5M_TURNOVER_CR = float(os.getenv("MIN_5M_TURNOVER_CR", "1.5"))  # >= ₹1.5 Cr traded in current 5m bar
+
 TIMEFRAMES = ["5m", "15m", "30m"]
 STATE_FILE = "sent_alerts_state.json"
 TG_BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "").strip()
@@ -56,19 +60,6 @@ ALL_NSE_FO_TICKERS = (
     "TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
 ).split(",")
 
-TV_PUBLIC_SLUGS = {
-    "NIFTY 50": "NSE-NIFTY",
-    "BANKNIFTY": "NSE-BANKNIFTY",
-    "FINNIFTY": "NSE-CNXFINANCE",
-    "MIDCPNIFTY": "NSE-NIFTYMIDCAP150",
-    "SENSEX": "BSE-SENSEX",
-    "BTC-USD": "BINANCE-BTCUSDT",
-    "ETH-USD": "BINANCE-ETHUSDT",
-    "BAJAJ-AUTO": "NSE-BAJAJ_AUTO",
-    "M&M": "NSE-M_M",
-    "M&MFIN": "NSE-M_MFIN",
-}
-
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
 
@@ -78,11 +69,6 @@ def is_nse_market_open(now_ist: datetime) -> bool:
         return False
     mins = now_ist.hour * 60 + now_ist.minute
     return 555 <= mins <= 935
-
-
-def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str]:
-    slug = TV_PUBLIC_SLUGS.get(symbol_name, f"NSE-{symbol_name.replace('-', '_').replace('&', '_')}")
-    return "TV", f"https://in.tradingview.com/symbols/{urllib.parse.quote(slug)}/"
 
 
 def load_state() -> set:
@@ -100,20 +86,21 @@ def save_state(sent_keys: set):
         json.dump({"sent_keys": list(sent_keys)[-2500:], "updated_ist": datetime.now(IST).isoformat()}, f)
 
 
-def send_telegram_html_blocks(blocks: list[str]):
+def send_telegram_html_blocks(blocks: list[str], time_str: str):
     if not blocks:
         return
+    header_line = f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{time_str}</code> • <a href="https://charts.dhan.co/">Open Dhan Chart</a>'
     if not TG_BOT_TOKEN or not TG_CHAT_ID:
-        print("[TG DRY-RUN]\n" + "\n\n".join(blocks))
+        print("[TG DRY-RUN]\n" + header_line + "\n\n" + "\n\n".join(blocks))
         return
     url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage"
-    chunks, current = [], ""
+    chunks, current = [], header_line
     for block in blocks:
         if len(current) + len(block) + 2 > 3800:
             chunks.append(current)
-            current = block
+            current = f"{header_line}\n\n{block}"
         else:
-            current = (current + "\n\n" + block) if current else block
+            current = f"{current}\n\n{block}"
     if current:
         chunks.append(current)
     for idx, chunk in enumerate(chunks):
@@ -129,23 +116,26 @@ def fmt_px(val: float, prefix: str) -> str:
     return f"{prefix}{val:,.0f}" if val >= 10000 else f"{prefix}{val:,.1f}"
 
 
-def build_inline_table(title: str, rows: list[dict], include_status_col: bool = False) -> str:
+def build_clean_table(title: str, rows: list[dict], mode: str = "STOCK") -> str:
+    """
+    Renders clean aligned monospace rows with zero per-row chart links.
+    mode="INDEX" shows STG (T-BL/N-BR) + DST%, mode="STOCK" shows SIDE + RVOL (relative volume) + DST%.
+    """
     out = [f"<b>{html.escape(title)}</b>"]
-    if include_status_col:
-        out.append("<code>SYMBOL     LINK  TF  STG   LTP      ST    DST%</code>")
+    if mode == "INDEX":
+        out.append("<code>SYMBOL     TF  STG   LTP      ST    DST%</code>")
         for r in rows:
-            sym_pad = f"{r['name'][:10]:<10}"
+            sym = f"{r['name'][:10]:<10}"
             stg = ("T-" if r["hit_type"] == "TOUCHED" else "N-") + ("BL" if r["side"] == "Bull" else "BR")
-            link = f'<a href="{html.escape(r["chart_url"], quote=True)}">[{r["link_lbl"]}]</a>'
-            metrics = f"{r['tf']:<3} {stg:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
-            out.append(f"<code>{html.escape(sym_pad)}</code> {link} <code>{html.escape(metrics)}</code>")
+            line = f"{sym} {r['tf']:<3} {stg:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
+            out.append(f"<code>{html.escape(line)}</code>")
     else:
-        out.append("<code>SYMBOL      LINK  TF  SIDE  LTP      ST    DST%</code>")
+        out.append("<code>SYMBOL      TF  SIDE  LTP      ST    VOL  DST%</code>")
         for r in rows:
-            sym_pad = f"{r['name'][:11]:<11}"
-            link = f'<a href="{html.escape(r["chart_url"], quote=True)}">[{r["link_lbl"]}]</a>'
-            metrics = f"{r['tf']:<3} {r['side']:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
-            out.append(f"<code>{html.escape(sym_pad)}</code> {link} <code>{html.escape(metrics)}</code>")
+            sym = f"{r['name'][:11]:<11}"
+            rvol_str = f"{r['rvol']:.1f}x"
+            line = f"{sym} {r['tf']:<3} {r['side']:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {rvol_str:>4} {r['dist_pct']:>4.2f}%"
+            out.append(f"<code>{html.escape(line)}</code>")
     return "\n".join(out)
 
 
@@ -169,7 +159,15 @@ def fetch_yahoo_ticker(ticker: str, host_idx: int):
             q = res[0].get("indicators", {}).get("quote", [{}])[0]
             if not ts or "close" not in q:
                 return None
-            df = pd.DataFrame({"timestamp": pd.to_datetime(ts, unit="s", utc=True), "high": q["high"], "low": q["low"], "close": q["close"]}).dropna()
+            vols = q.get("volume") or [0] * len(ts)
+            df = pd.DataFrame({
+                "timestamp": pd.to_datetime(ts, unit="s", utc=True),
+                "high": q["high"],
+                "low": q["low"],
+                "close": q["close"],
+                "volume": vols,
+            }).dropna(subset=["high", "low", "close"])
+            df["volume"] = df["volume"].fillna(0.0)
             return df.set_index("timestamp") if len(df) >= 30 else None
         except Exception:
             time.sleep(0.5)
@@ -189,7 +187,8 @@ def fetch_5m_df(item: dict, host_idx: int):
                     df["timestamp"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
                     for col in ["high", "low", "close"]:
                         df[col] = df[col].astype(float)
-                    return df[["timestamp", "high", "low", "close"]].set_index("timestamp")
+                    df["volume"] = df["vol"].astype(float)
+                    return df[["timestamp", "high", "low", "close", "volume"]].set_index("timestamp")
             except Exception:
                 continue
         return None
@@ -200,11 +199,30 @@ def fetch_5m_df(item: dict, host_idx: int):
     return None
 
 
+def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
+    """
+    Returns (relative_volume_vs_20bar_avg, latest_5m_turnover_in_crores).
+    Uses the latest completed 5m candle (index -2 if current bar is forming, else -1).
+    """
+    if len(df_5m) < 22 or "volume" not in df_5m.columns:
+        return 0.0, 0.0
+    vols = df_5m["volume"].to_numpy(dtype=float)
+    closes = df_5m["close"].to_numpy(dtype=float)
+    # Use max of current forming bar (-1) and last closed bar (-2) so early-candle ticks aren't penalized
+    cur_vol = max(vols[-1], vols[-2])
+    avg_vol = float(np.mean(vols[-22:-2]))
+    rvol = (cur_vol / avg_vol) if avg_vol > 0 else 0.0
+    turnover_cr = (cur_vol * closes[-1]) / 1e7
+    return rvol, turnover_cr
+
+
 def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     if tf == "5m":
         return df_5m
     rule = {"15m": "15min", "30m": "30min", "1h": "60min"}.get(tf, "15min")
-    return df_5m.resample(rule, origin="1970-01-01 03:45:00+00:00").agg({"high": "max", "low": "min", "close": "last"}).dropna()
+    return df_5m.resample(rule, origin="1970-01-01 03:45:00+00:00").agg({
+        "high": "max", "low": "min", "close": "last", "volume": "sum"
+    }).dropna(subset=["high", "low", "close"])
 
 
 def compute_supertrend_series(df: pd.DataFrame, period: int, mult: float):
@@ -270,6 +288,16 @@ def run_scan():
             continue
         ok_count += 1
         is_priority = item["type"] in ("INDEX", "CRYPTO")
+
+        rvol, turnover_cr = 1.0, 0.0
+        if item["type"] == "STOCK":
+            rvol, turnover_cr = compute_5m_liquidity(df_5m)
+            # Filter out illiquid / low-volume stocks at scan time
+            if rvol < MIN_REL_VOL or turnover_cr < MIN_5M_TURNOVER_CR:
+                if (idx + 1) % 10 == 0:
+                    time.sleep(0.35)
+                continue
+
         touch_tol = INDEX_TOUCH_TOL_PCT if is_priority else STOCK_TOUCH_TOL_PCT
         nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
         lookback = INDEX_CANDLE_LOOKBACK if is_priority else 1
@@ -289,11 +317,10 @@ def run_scan():
                 alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
                 if alert_key not in sent_keys:
                     sent_keys.add(alert_key)
-                    link_lbl, chart_url = get_chart_link(item["name"], item["type"], tf)
                     row = {
                         "name": item["name"], "tf": tf, "hit_type": hit_type, "side": side_lbl,
                         "close": close, "st": st_val, "dist_pct": dist_pct, "prefix": item["prefix"],
-                        "link_lbl": link_lbl, "chart_url": chart_url
+                        "rvol": rvol, "turnover_cr": turnover_cr
                     }
                     if item["type"] == "INDEX":
                         index_rows.append(row)
@@ -308,25 +335,26 @@ def run_scan():
 
     save_state(sent_keys)
     total_new = len(index_rows) + len(crypto_rows) + len(stock_touched_rows) + len(stock_nearby_rows)
-    print(f"Completed: OK={ok_count}/{len(watchlist)} | New Matches={total_new}")
+    print(f"Completed: OK={ok_count}/{len(watchlist)} | High-Vol Matches={total_new}")
 
     if total_new > 0:
         rank_fn = lambda r: (0 if r["hit_type"] == "TOUCHED" else 1, r["dist_pct"])
         index_rows.sort(key=rank_fn)
         crypto_rows.sort(key=rank_fn)
-        stock_touched_rows.sort(key=lambda r: r["dist_pct"])
-        stock_nearby_rows.sort(key=lambda r: r["dist_pct"])
+        # Sort liquid stocks by highest relative volume first, then tightest distance
+        stock_touched_rows.sort(key=lambda r: (-r["rvol"], r["dist_pct"]))
+        stock_nearby_rows.sort(key=lambda r: (-r["rvol"], r["dist_pct"]))
 
-        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code> • <a href="https://charts.dhan.co/">Open Dhan</a>']
+        blocks = []
         if index_rows:
-            blocks.append(build_inline_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, include_status_col=True))
+            blocks.append(build_clean_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, mode="INDEX"))
         if crypto_rows:
-            blocks.append(build_inline_table(f"₿ CRYPTO ({len(crypto_rows)}) • T=Touch, N=Near", crypto_rows, include_status_col=True))
+            blocks.append(build_clean_table(f"₿ CRYPTO ({len(crypto_rows)}) • T=Touch, N=Near", crypto_rows, mode="INDEX"))
         if stock_touched_rows:
-            blocks.append(build_inline_table(f"🎯 F&O STOCKS TOUCHED ({len(stock_touched_rows)}) • ≤{STOCK_TOUCH_TOL_PCT}%", stock_touched_rows, include_status_col=False))
+            blocks.append(build_clean_table(f"🔥 HIGH-VOL STOCKS TOUCHED ({len(stock_touched_rows)}) • ≥{MIN_REL_VOL}x Vol", stock_touched_rows, mode="STOCK"))
         if stock_nearby_rows:
-            blocks.append(build_inline_table(f"📍 F&O STOCKS NEARBY ({len(stock_nearby_rows)}) • ≤{STOCK_NEARBY_TOL_PCT}%", stock_nearby_rows, include_status_col=False))
-        send_telegram_html_blocks(blocks)
+            blocks.append(build_clean_table(f"📍 HIGH-VOL STOCKS NEARBY ({len(stock_nearby_rows)}) • ≥{MIN_REL_VOL}x Vol", stock_nearby_rows, mode="STOCK"))
+        send_telegram_html_blocks(blocks, now_ist.strftime("%I:%M %p IST"))
 
 
 if __name__ == "__main__":
