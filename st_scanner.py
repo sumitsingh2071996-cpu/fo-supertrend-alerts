@@ -12,10 +12,7 @@ STOCK_ALERT_MODE = os.getenv("ALERT_MODE", "TOUCHED_ONLY").strip().upper()
 INDEX_TOUCH_TOL_PCT = float(os.getenv("INDEX_TOUCH_TOL_PCT", "0.15"))
 INDEX_NEARBY_TOL_PCT = float(os.getenv("INDEX_NEARBY_TOL_PCT", "0.35"))
 INDEX_CANDLE_LOOKBACK = int(os.getenv("INDEX_CANDLE_LOOKBACK", "2"))
-
-# Intraday Volume & Liquidity Filter for NSE F&O Stocks
-MIN_REL_VOL = float(os.getenv("MIN_REL_VOL", "1.3"))          # Current bar volume >= 1.3x 20-bar avg volume
-MIN_5M_TURNOVER_CR = float(os.getenv("MIN_5M_TURNOVER_CR", "1.5"))  # >= ₹1.5 Cr traded in current 5m bar
+TOP_STOCK_PICKS = int(os.getenv("TOP_STOCK_PICKS", "10"))  # Top 10 Bull + Top 10 Bear by volume
 
 TIMEFRAMES = ["5m", "15m", "30m"]
 STATE_FILE = "sent_alerts_state.json"
@@ -116,11 +113,15 @@ def fmt_px(val: float, prefix: str) -> str:
     return f"{prefix}{val:,.0f}" if val >= 10000 else f"{prefix}{val:,.1f}"
 
 
+def fmt_turnover(cr: float) -> str:
+    if cr >= 10:
+        return f"{cr:.0f}Cr"
+    if cr >= 1:
+        return f"{cr:.1f}Cr"
+    return f"{cr * 100:.0f}L"
+
+
 def build_clean_table(title: str, rows: list[dict], mode: str = "STOCK") -> str:
-    """
-    Renders clean aligned monospace rows with zero per-row chart links.
-    mode="INDEX" shows STG (T-BL/N-BR) + DST%, mode="STOCK" shows SIDE + RVOL (relative volume) + DST%.
-    """
     out = [f"<b>{html.escape(title)}</b>"]
     if mode == "INDEX":
         out.append("<code>SYMBOL     TF  STG   LTP      ST    DST%</code>")
@@ -130,11 +131,12 @@ def build_clean_table(title: str, rows: list[dict], mode: str = "STOCK") -> str:
             line = f"{sym} {r['tf']:<3} {stg:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {r['dist_pct']:>4.2f}%"
             out.append(f"<code>{html.escape(line)}</code>")
     else:
-        out.append("<code>SYMBOL      TF  SIDE  LTP      ST    VOL  DST%</code>")
+        out.append("<code>SYMBOL      TF  STG  LTP      ST    VAL   DST%</code>")
         for r in rows:
             sym = f"{r['name'][:11]:<11}"
-            rvol_str = f"{r['rvol']:.1f}x"
-            line = f"{sym} {r['tf']:<3} {r['side']:<4} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {rvol_str:>4} {r['dist_pct']:>4.2f}%"
+            stg = "TCH" if r["hit_type"] == "TOUCHED" else "NER"
+            val_str = fmt_turnover(r["turnover_cr"])
+            line = f"{sym} {r['tf']:<3} {stg:<3} {fmt_px(r['close'], r['prefix']):>7} {fmt_px(r['st'], r['prefix']):>7} {val_str:>5} {r['dist_pct']:>4.2f}%"
             out.append(f"<code>{html.escape(line)}</code>")
     return "\n".join(out)
 
@@ -200,18 +202,14 @@ def fetch_5m_df(item: dict, host_idx: int):
 
 
 def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
-    """
-    Returns (relative_volume_vs_20bar_avg, latest_5m_turnover_in_crores).
-    Uses the latest completed 5m candle (index -2 if current bar is forming, else -1).
-    """
-    if len(df_5m) < 22 or "volume" not in df_5m.columns:
+    if len(df_5m) < 5 or "volume" not in df_5m.columns:
         return 0.0, 0.0
     vols = df_5m["volume"].to_numpy(dtype=float)
     closes = df_5m["close"].to_numpy(dtype=float)
-    # Use max of current forming bar (-1) and last closed bar (-2) so early-candle ticks aren't penalized
     cur_vol = max(vols[-1], vols[-2])
-    avg_vol = float(np.mean(vols[-22:-2]))
-    rvol = (cur_vol / avg_vol) if avg_vol > 0 else 0.0
+    lookback_slice = vols[-22:-2] if len(vols) >= 22 else vols[:-1]
+    avg_vol = float(np.mean(lookback_slice)) if len(lookback_slice) > 0 else 0.0
+    rvol = (cur_vol / avg_vol) if avg_vol > 0 else 1.0
     turnover_cr = (cur_vol * closes[-1]) / 1e7
     return rvol, turnover_cr
 
@@ -279,7 +277,8 @@ def run_scan():
         watchlist.extend([{"ticker": f"{sym}.NS", "name": sym, "type": "STOCK", "prefix": "₹"} for sym in ALL_NSE_FO_TICKERS])
 
     sent_keys = load_state()
-    index_rows, crypto_rows, stock_touched_rows, stock_nearby_rows = [], [], [], []
+    index_rows, crypto_rows = [], []
+    bull_stock_candidates, bear_stock_candidates = [], []
     ok_count = 0
 
     for idx, item in enumerate(watchlist):
@@ -288,15 +287,7 @@ def run_scan():
             continue
         ok_count += 1
         is_priority = item["type"] in ("INDEX", "CRYPTO")
-
-        rvol, turnover_cr = 1.0, 0.0
-        if item["type"] == "STOCK":
-            rvol, turnover_cr = compute_5m_liquidity(df_5m)
-            # Filter out illiquid / low-volume stocks at scan time
-            if rvol < MIN_REL_VOL or turnover_cr < MIN_5M_TURNOVER_CR:
-                if (idx + 1) % 10 == 0:
-                    time.sleep(0.35)
-                continue
+        rvol, turnover_cr = compute_5m_liquidity(df_5m) if item["type"] == "STOCK" else (1.0, 0.0)
 
         touch_tol = INDEX_TOUCH_TOL_PCT if is_priority else STOCK_TOUCH_TOL_PCT
         nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
@@ -312,48 +303,76 @@ def run_scan():
                 st_val, st_dir = float(st_arr[bar_i]), int(dir_arr[bar_i])
                 close, candle_ts = float(closes[bar_i]), int(ts_arr[bar_i])
                 hit_type, side_lbl, dist_pct = classify_candle(float(highs[bar_i]), float(lows[bar_i]), close, st_val, st_dir, touch_tol, nearby_tol)
-                if hit_type == "NONE" or (not is_priority and STOCK_ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED"):
+                if hit_type == "NONE":
                     continue
+                if not is_priority and STOCK_ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED":
+                    continue
+
                 alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
-                if alert_key not in sent_keys:
+                if alert_key in sent_keys:
+                    continue
+
+                row = {
+                    "name": item["name"], "tf": tf, "hit_type": hit_type, "side": side_lbl,
+                    "close": close, "st": st_val, "dist_pct": dist_pct, "prefix": item["prefix"],
+                    "rvol": rvol, "turnover_cr": turnover_cr, "alert_key": alert_key
+                }
+                if item["type"] == "INDEX":
                     sent_keys.add(alert_key)
-                    row = {
-                        "name": item["name"], "tf": tf, "hit_type": hit_type, "side": side_lbl,
-                        "close": close, "st": st_val, "dist_pct": dist_pct, "prefix": item["prefix"],
-                        "rvol": rvol, "turnover_cr": turnover_cr
-                    }
-                    if item["type"] == "INDEX":
-                        index_rows.append(row)
-                    elif item["type"] == "CRYPTO":
-                        crypto_rows.append(row)
-                    elif hit_type == "TOUCHED":
-                        stock_touched_rows.append(row)
-                    else:
-                        stock_nearby_rows.append(row)
+                    index_rows.append(row)
+                elif item["type"] == "CRYPTO":
+                    sent_keys.add(alert_key)
+                    crypto_rows.append(row)
+                elif side_lbl == "Bull":
+                    bull_stock_candidates.append(row)
+                else:
+                    bear_stock_candidates.append(row)
+
         if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
 
+    # Rank all Bull & Bear stock matches by highest traded value (turnover_cr) & relative volume, then pick top 10 each
+    vol_rank_fn = lambda r: (0 if r["hit_type"] == "TOUCHED" else 1, -r["turnover_cr"], -r["rvol"], r["dist_pct"])
+    bull_stock_candidates.sort(key=vol_rank_fn)
+    bear_stock_candidates.sort(key=vol_rank_fn)
+
+    # Deduplicate by symbol so the top 10 Bull and top 10 Bear lists feature 10 distinct liquid stocks each
+    top_bull_stocks, seen_bull = [], set()
+    for r in bull_stock_candidates:
+        if r["name"] not in seen_bull:
+            seen_bull.add(r["name"])
+            top_bull_stocks.append(r)
+            sent_keys.add(r["alert_key"])
+        if len(top_bull_stocks) >= TOP_STOCK_PICKS:
+            break
+
+    top_bear_stocks, seen_bear = [], set()
+    for r in bear_stock_candidates:
+        if r["name"] not in seen_bear:
+            seen_bear.add(r["name"])
+            top_bear_stocks.append(r)
+            sent_keys.add(r["alert_key"])
+        if len(top_bear_stocks) >= TOP_STOCK_PICKS:
+            break
+
     save_state(sent_keys)
-    total_new = len(index_rows) + len(crypto_rows) + len(stock_touched_rows) + len(stock_nearby_rows)
-    print(f"Completed: OK={ok_count}/{len(watchlist)} | High-Vol Matches={total_new}")
+    total_new = len(index_rows) + len(crypto_rows) + len(top_bull_stocks) + len(top_bear_stocks)
+    print(f"Completed: OK={ok_count}/{len(watchlist)} | Indices={len(index_rows)}, Crypto={len(crypto_rows)}, TopBull={len(top_bull_stocks)}, TopBear={len(top_bear_stocks)}")
 
     if total_new > 0:
         rank_fn = lambda r: (0 if r["hit_type"] == "TOUCHED" else 1, r["dist_pct"])
         index_rows.sort(key=rank_fn)
         crypto_rows.sort(key=rank_fn)
-        # Sort liquid stocks by highest relative volume first, then tightest distance
-        stock_touched_rows.sort(key=lambda r: (-r["rvol"], r["dist_pct"]))
-        stock_nearby_rows.sort(key=lambda r: (-r["rvol"], r["dist_pct"]))
 
         blocks = []
         if index_rows:
             blocks.append(build_clean_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, mode="INDEX"))
         if crypto_rows:
             blocks.append(build_clean_table(f"₿ CRYPTO ({len(crypto_rows)}) • T=Touch, N=Near", crypto_rows, mode="INDEX"))
-        if stock_touched_rows:
-            blocks.append(build_clean_table(f"🔥 HIGH-VOL STOCKS TOUCHED ({len(stock_touched_rows)}) • ≥{MIN_REL_VOL}x Vol", stock_touched_rows, mode="STOCK"))
-        if stock_nearby_rows:
-            blocks.append(build_clean_table(f"📍 HIGH-VOL STOCKS NEARBY ({len(stock_nearby_rows)}) • ≥{MIN_REL_VOL}x Vol", stock_nearby_rows, mode="STOCK"))
+        if top_bull_stocks:
+            blocks.append(build_clean_table(f"🟢 TOP {len(top_bull_stocks)} HIGH-VOL BULL STOCKS", top_bull_stocks, mode="STOCK"))
+        if top_bear_stocks:
+            blocks.append(build_clean_table(f"🔴 TOP {len(top_bear_stocks)} HIGH-VOL BEAR STOCKS", top_bear_stocks, mode="STOCK"))
         send_telegram_html_blocks(blocks, now_ist.strftime("%I:%M %p IST"))
 
 
