@@ -8,7 +8,7 @@ import pandas as pd
 import numpy as np
 
 # ============================================================
-# CONFIGURATION (v3: Index + Crypto 2-Candle Lookback & Nearby Alerts)
+# CONFIGURATION (v4: Exact 09:15 IST Candle Alignment + Index/Crypto Priority)
 # ============================================================
 ST_PERIOD = int(os.getenv("ST_PERIOD", "10"))
 ST_MULT = float(os.getenv("ST_MULT", "3.0"))
@@ -232,7 +232,8 @@ def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
         return df_5m
     rule_map = {"15m": "15min", "30m": "30min", "1h": "60min"}
     rule = rule_map.get(tf, "15min")
-    return df_5m.resample(rule, origin="start").agg({
+    # Anchor to 03:45 UTC (09:15 AM IST) so 15m/30m candles align with NSE & TradingView bars
+    return df_5m.resample(rule, origin="1970-01-01 03:45:00+00:00").agg({
         "high": "max",
         "low": "min",
         "close": "last",
@@ -347,7 +348,6 @@ def run_scan():
             n_bars = len(closes)
             start_bar = max(ST_PERIOD, n_bars - lookback)
 
-            # Scan from newest candle (-1) back through lookback window
             for bar_i in range(n_bars - 1, start_bar - 1, -1):
                 st_val = float(st_arr[bar_i])
                 st_dir = int(dir_arr[bar_i])
@@ -363,7 +363,6 @@ def run_scan():
                 if hit_type == "NONE":
                     continue
 
-                # Stocks follow STOCK_ALERT_MODE (default TOUCHED_ONLY); Indices & Crypto alert on both TOUCHED and NEARBY
                 if not is_priority and STOCK_ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED":
                     continue
 
