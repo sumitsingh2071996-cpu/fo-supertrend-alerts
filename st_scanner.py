@@ -14,8 +14,12 @@ INDEX_NEARBY_TOL_PCT = float(os.getenv("INDEX_NEARBY_TOL_PCT", "0.35"))
 INDEX_CANDLE_LOOKBACK = int(os.getenv("INDEX_CANDLE_LOOKBACK", "2"))
 TOP_STOCK_PICKS = int(os.getenv("TOP_STOCK_PICKS", "10"))  # Top 10 Bull + Top 10 Bear by volume
 CLOSED_CANDLES_ONLY = os.getenv("CLOSED_CANDLES_ONLY", "true").strip().lower() == "true"
+ENABLE_MTF_PRECISION = os.getenv("ENABLE_MTF_PRECISION", "true").strip().lower() == "true"
+MTF_ANCHOR = os.getenv("MTF_ANCHOR", "15_30").strip().upper()  # "15_30" or "15_30_1H"
+MTF_REQUIRE_1H = (MTF_ANCHOR == "15_30_1H") or (os.getenv("MTF_REQUIRE_1H", "false").strip().lower() == "true")
+MTF_TOUCH_ONLY = os.getenv("MTF_TOUCH_ONLY", "true").strip().lower() == "true"
 
-TIMEFRAMES = ["5m", "15m", "30m"]
+TIMEFRAMES = ["5m", "15m", "30m", "1h"]
 STATE_FILE = "sent_alerts_state.json"
 TG_BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.getenv("TG_CHAT_ID", "").strip()
@@ -34,7 +38,7 @@ FO_INDICES = [
     {"ticker": "^BSESN", "fallbacks": [], "name": "SENSEX", "type": "INDEX", "prefix": ""},
 ]
 
-# Updated NSE F&O Underlyings List (reflects Tata Motors demerger -> TMPV, ICICIPRULI -> ICICILIFE, PEL merger exit, and recent additions)
+# Updated NSE F&O Underlyings List (aligned with v21 HTML: LTM, TMPV, ICICILIFE, no PEL)
 ALL_NSE_FO_TICKERS = (
     "360ONE,ABB,ABCAPITAL,ABFRL,ACC,ACUTAAS,ADANIENSOL,ADANIENT,ADANIGREEN,ADANIPORTS,ADANIPOWER,"
     "ALKEM,AMBER,AMBUJACEM,ANANDRATHI,ANGELONE,APARINDS,APLAPOLLO,APOLLOHOSP,APOLLOTYRE,ASHOKLEY,"
@@ -49,7 +53,7 @@ ALL_NSE_FO_TICKERS = (
     "HINDZINC,HUDCO,HYUNDAI,ICICIBANK,ICICIGI,ICICILIFE,IDEA,IDFCFIRSTB,IEX,IGL,IIFL,INDHOTEL,"
     "INDIACEM,INDIAMART,INDIANB,INDIGO,INDUSINDBK,INDUSTOWER,INFY,INOXWIND,IOC,IPCALAB,IRB,IRCTC,"
     "IREDA,IRFC,ITC,JINDALSTEL,JIOFIN,JKCEMENT,JSL,JSWENERGY,JSWSTEEL,JUBLFOOD,KALYANKJIL,KAYNES,"
-    "KEI,KFINTECH,KOTAKBANK,KPITTECH,KVB,LALPATHLAB,LAURUSLABS,LICHSGFIN,LICI,LODHA,LT,LTF,LTIM,"
+    "KEI,KFINTECH,KOTAKBANK,KPITTECH,KVB,LALPATHLAB,LAURUSLABS,LICHSGFIN,LICI,LODHA,LT,LTF,LTM,"
     "LTTS,LUPIN,M&M,M&MFIN,MAHABANK,MANAPPURAM,MANKIND,MARICO,MARUTI,MAXHEALTH,MAZDOCK,MCX,"
     "METROPOLIS,MFSL,MGL,MOTHERSON,MPHASIS,MRF,MUTHOOTFIN,NATIONALUM,NAUKRI,NAVINFLUOR,NBCC,NCC,"
     "NESTLEIND,NHPC,NMDC,NTPC,NYKAA,OBEROIRLTY,OFSS,OIL,ONGC,PAGEIND,PATANJALI,PAYTM,PERSISTENT,"
@@ -210,13 +214,10 @@ def fetch_binance_tf(binance_symbol: str, tf: str):
 
 
 def fetch_asset_tf_map(item: dict, host_idx: int) -> dict:
-    """
-    Fetches native timeframes directly from Binance for Crypto (avoiding boundary drift),
-    and fetches 5m data from Yahoo Finance for NSE Indices/Stocks.
-    """
     tf_map = {}
     if item["type"] == "CRYPTO":
-        for tf in TIMEFRAMES:
+        req_tfs = list(TIMEFRAMES) if MTF_REQUIRE_1H else [t for t in TIMEFRAMES if t != "1h"]
+        for tf in req_tfs:
             df_tf = fetch_binance_tf(item["binance"], tf)
             if df_tf is not None:
                 tf_map[tf] = df_tf
@@ -232,6 +233,8 @@ def fetch_asset_tf_map(item: dict, host_idx: int) -> dict:
 
     tf_map["5m"] = df_5m
     for tf in TIMEFRAMES:
+        if tf == "1h" and not MTF_REQUIRE_1H:
+            continue
         if tf != "5m":
             tf_map[tf] = resample_nse_session_aligned(df_5m, tf)
     return tf_map
@@ -251,10 +254,6 @@ def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
 
 
 def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
-    """
-    Aligns NSE intraday candles strictly to each IST trading day starting at 09:15 IST
-    (9:15, 9:45, 10:15, 10:45... for 30m) so 375-minute sessions never spill across overnight breaks.
-    """
     if tf == "5m":
         return df_5m
     step_mins = {"15m": 15, "30m": 30, "1h": 60}.get(tf, 15)
@@ -276,7 +275,7 @@ def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     bucket_keys = (ist_day * 10000) + bar_idx_in_day
     tmp = df_valid.copy()
     tmp["_bucket"] = bucket_keys
-    tmp["_ts"] = df_5m.index
+    tmp["_ts"] = df_valid.index
 
     grouped = tmp.groupby("_bucket", sort=True).agg(
         timestamp=("_ts", "first"),
@@ -358,7 +357,7 @@ def run_scan():
         watchlist.extend([{"ticker": f"{sym}.NS", "name": sym, "type": "STOCK", "prefix": "₹"} for sym in ALL_NSE_FO_TICKERS])
 
     sent_keys = load_state()
-    index_rows, crypto_rows = [], []
+    index_rows, crypto_rows, mtf_precision_rows = [], [], []
     bull_stock_candidates, bear_stock_candidates = [], []
     ok_count = 0
 
@@ -375,7 +374,25 @@ def run_scan():
         nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
         lookback = INDEX_CANDLE_LOOKBACK if is_priority else 1
 
+        # Compute closed-bar Supertrend directions for MTF Precision anchor check (matches HTML v21)
+        mtf_dirs = {}
+        for m_tf in ("5m", "15m", "30m", "1h"):
+            d_m = tf_map.get(m_tf)
+            if d_m is None:
+                continue
+            s_m = compute_supertrend_series(d_m, ST_PERIOD, ST_MULT)
+            if s_m is None:
+                continue
+            e_m = len(s_m[4]) - 1
+            if CLOSED_CANDLES_ONLY:
+                while e_m >= ST_PERIOD and not is_bar_closed(int(s_m[5][e_m]), m_tf, now_ts, is_crypto):
+                    e_m -= 1
+            if e_m >= ST_PERIOD:
+                mtf_dirs[m_tf] = int(s_m[1][e_m])
+
         for tf in TIMEFRAMES:
+            if tf == "1h" and not MTF_REQUIRE_1H:
+                continue
             df_tf = tf_map.get(tf)
             if df_tf is None:
                 continue
@@ -385,7 +402,6 @@ def run_scan():
             st_arr, dir_arr, highs, lows, closes, ts_arr = series
             n_bars = len(closes)
 
-            # Evaluate strictly closed candles when CLOSED_CANDLES_ONLY=true so signals never repaint
             end_bar = n_bars - 1
             if CLOSED_CANDLES_ONLY:
                 while end_bar >= ST_PERIOD and not is_bar_closed(int(ts_arr[end_bar]), tf, now_ts, is_crypto):
@@ -423,6 +439,14 @@ def run_scan():
                 else:
                     bear_stock_candidates.append(row)
 
+                if ENABLE_MTF_PRECISION and tf == "5m":
+                    hit_ok = (hit_type == "TOUCHED") if MTF_TOUCH_ONLY else (hit_type in ("TOUCHED", "NEARBY"))
+                    if hit_ok:
+                        d15, d30, d1h = mtf_dirs.get("15m"), mtf_dirs.get("30m"), mtf_dirs.get("1h")
+                        aligned = (d15 == st_dir and d30 == st_dir) and (True if not MTF_REQUIRE_1H else d1h == st_dir)
+                        if aligned:
+                            mtf_precision_rows.append(dict(row))
+
         if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
 
@@ -458,6 +482,18 @@ def run_scan():
         crypto_rows.sort(key=rank_fn)
 
         blocks = []
+        if mtf_precision_rows:
+            mtf_precision_rows.sort(key=lambda r: (-r["turnover_cr"], -r["rvol"], r["dist_pct"]))
+            mtf_seen, mtf_top = set(), []
+            for r in mtf_precision_rows:
+                if r["name"] not in mtf_seen:
+                    mtf_seen.add(r["name"])
+                    mtf_top.append(r)
+                if len(mtf_top) >= 10:
+                    break
+            anchor_lbl = "15m+30m+1h" if MTF_REQUIRE_1H else "15m+30m"
+            hit_lbl = "5m TCH" if MTF_TOUCH_ONLY else "5m TCH/NER"
+            blocks.append(build_clean_table(f"⚡ MTF PRECISION ({len(mtf_top)}) • {hit_lbl} + {anchor_lbl}", mtf_top, mode="STOCK"))
         if index_rows:
             blocks.append(build_clean_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, mode="INDEX"))
         if crypto_rows:
