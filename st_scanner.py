@@ -56,12 +56,10 @@ ALL_NSE_FO_TICKERS = (
     "TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
 ).split(",")
 
-DHAN_WEB_INDEX_SLUGS = {
-    "NIFTY 50": "https://dhan.co/indices/nifty-50-index/",
-    "BANKNIFTY": "https://dhan.co/indices/nifty-bank-index/",
-    "FINNIFTY": "https://dhan.co/indices/nifty-financial-services-index/",
-    "MIDCPNIFTY": "https://dhan.co/indices/nifty-midcap-select-index/",
-    "SENSEX": "https://dhan.co/indices/bse-sensex-index/",
+DHAN_OVERRIDES = {
+    "NIFTY 50": "NSE:NIFTY", "BANKNIFTY": "NSE:BANKNIFTY", "FINNIFTY": "NSE:CNXFINANCE",
+    "MIDCPNIFTY": "NSE:NIFTYMIDCAP150", "SENSEX": "BSE:SENSEX",
+    "BAJAJ-AUTO": "NSE:BAJAJ-AUTO", "M&M": "NSE:M&M", "M&MFIN": "NSE:M&MFIN",
 }
 CRYPTO_TV = {"BTC-USD": "BINANCE:BTCUSDT", "ETH-USD": "BINANCE:ETHUSDT"}
 
@@ -81,10 +79,8 @@ def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str
     if asset_type == "CRYPTO":
         tv_sym = CRYPTO_TV.get(symbol_name, "BINANCE:BTCUSDT")
         return "TV", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
-    if asset_type == "INDEX":
-        return "Dhan", DHAN_WEB_INDEX_SLUGS.get(symbol_name, "https://web.dhan.co/")
-    sym_slug = urllib.parse.quote(symbol_name)
-    return "Dhan", f"https://web.dhan.co/charts/NSE:{sym_slug}"
+    dhan_sym = DHAN_OVERRIDES.get(symbol_name, f"NSE:{symbol_name}")
+    return "Dhan", f"https://tv.dhan.co/?symbol={urllib.parse.quote(dhan_sym)}&interval={tv_int}"
 
 
 def load_state() -> set:
