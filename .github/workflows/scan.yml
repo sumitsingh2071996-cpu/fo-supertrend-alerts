@@ -1,0 +1,51 @@
+name: F&O + BTC Supertrend Auto-Scanner
+
+on:
+  schedule:
+    # Runs every 5 minutes, Monday-Friday during NSE Market Hours (03:45 to 10:05 UTC = 09:15 to 15:35 IST)
+    - cron: '*/5 3-10 * * 1-5'
+    # Runs every 15 minutes on weekends for 24/7 BTC & ETH alerts
+    - cron: '*/15 * * * 0,6'
+  workflow_dispatch:
+    inputs:
+      force_nse:
+        description: 'Force scan all 215+ NSE F&O stocks even if market is closed'
+        required: false
+        default: 'true'
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests pandas numpy
+
+      - name: Run Supertrend Scanner
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          ST_PERIOD: "10"
+          ST_MULT: "3"
+          NEARBY_TOL_PCT: "0.50"
+          TOUCH_TOL_PCT: "0.10"
+          FORCE_NSE_SCAN: ${{ github.event.inputs.force_nse || 'false' }}
+        run: python st_scanner.py
+
+      - name: Save deduplication state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add sent_alerts_state.json
+          git diff --staged --quiet || git commit -m "Update alert deduplication state"
+          git push
