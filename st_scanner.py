@@ -8,7 +8,7 @@ import pandas as pd
 import numpy as np
 
 # ============================================================
-# CONFIGURATION (v4: Exact 09:15 IST Candle Alignment + Index/Crypto Priority)
+# CONFIGURATION (v5: Dhan Chart Links + 09:15 IST Candle Alignment)
 # ============================================================
 ST_PERIOD = int(os.getenv("ST_PERIOD", "10"))
 ST_MULT = float(os.getenv("ST_MULT", "3.0"))
@@ -74,17 +74,20 @@ ALL_NSE_FO_TICKERS = [
     "UPL","VBL","VEDL","VOLTAS","WIPRO","YESBANK","ZYDUSLIFE"
 ]
 
-TV_SYMBOL_OVERRIDES = {
+DHAN_SYMBOL_OVERRIDES = {
     "NIFTY 50": "NSE:NIFTY",
     "BANKNIFTY": "NSE:BANKNIFTY",
     "FINNIFTY": "NSE:CNXFINANCE",
     "MIDCPNIFTY": "NSE:NIFTYMIDCAP150",
     "SENSEX": "BSE:SENSEX",
+    "BAJAJ-AUTO": "NSE:BAJAJ-AUTO",
+    "M&M": "NSE:M&M",
+    "M&MFIN": "NSE:M&MFIN",
+}
+
+CRYPTO_TV_OVERRIDES = {
     "BTC-USD": "BINANCE:BTCUSDT",
     "ETH-USD": "BINANCE:ETHUSDT",
-    "BAJAJ-AUTO": "NSE:BAJAJ_AUTO",
-    "M&M": "NSE:M_M",
-    "M&MFIN": "NSE:M_MFIN",
 }
 
 SESSION = requests.Session()
@@ -98,11 +101,18 @@ def is_nse_market_open(now_ist: datetime) -> bool:
     return 555 <= mins <= 935
 
 
-def get_tv_url(symbol_name: str, tf: str) -> str:
-    tv_sym = TV_SYMBOL_OVERRIDES.get(symbol_name, f"NSE:{symbol_name.replace('-', '_').replace('&', '_')}")
+def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str]:
     int_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "1D"}
     tv_int = int_map.get(tf, "15")
-    return f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
+
+    if asset_type == "CRYPTO":
+        tv_sym = CRYPTO_TV_OVERRIDES.get(symbol_name, "BINANCE:BTCUSDT")
+        url = f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
+        return "TV", url
+
+    dhan_sym = DHAN_SYMBOL_OVERRIDES.get(symbol_name, f"NSE:{symbol_name}")
+    url = f"https://tv.dhan.co/?symbol={urllib.parse.quote(dhan_sym)}&interval={tv_int}"
+    return "Dhan", url
 
 
 def load_state() -> set:
@@ -232,7 +242,7 @@ def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
         return df_5m
     rule_map = {"15m": "15min", "30m": "30min", "1h": "60min"}
     rule = rule_map.get(tf, "15min")
-    # Anchor to 03:45 UTC (09:15 AM IST) so 15m/30m candles align with NSE & TradingView bars
+    # Anchor to 03:45 UTC (09:15 AM IST) so 15m/30m candles align with NSE & Dhan bars
     return df_5m.resample(rule, origin="1970-01-01 03:45:00+00:00").agg({
         "high": "max",
         "low": "min",
@@ -370,7 +380,7 @@ def run_scan():
                 if alert_key not in sent_keys:
                     sent_keys.add(alert_key)
                     p = item["prefix"]
-                    tv_url = get_tv_url(item["name"], tf)
+                    link_lbl, chart_url = get_chart_link(item["name"], item["type"], tf)
                     candle_ist = datetime.fromtimestamp(candle_ts, tz=IST).strftime("%I:%M %p")
                     badge = "🎯" if hit_type == "TOUCHED" else "📍"
 
@@ -378,13 +388,13 @@ def run_scan():
                         icon = "₿" if item["type"] == "CRYPTO" else "📊"
                         entry = (
                             f"{icon} *{item['name']}* (`{tf}` @ {candle_ist}) • {badge} *{hit_type}* ({side_lbl})\n"
-                            f"   LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [TV]({tv_url})"
+                            f"   LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [{link_lbl}]({chart_url})"
                         )
                         index_crypto_hits.append((0 if hit_type == "TOUCHED" else 1, dist_pct, entry))
                     else:
                         entry = (
                             f"📈 *{item['name']}* (`{tf}`) • {side_lbl} | "
-                            f"LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [TV]({tv_url})"
+                            f"LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [{link_lbl}]({chart_url})"
                         )
                         if hit_type == "TOUCHED":
                             touched_hits.append((dist_pct, entry))
@@ -406,7 +416,7 @@ def run_scan():
 
         digest_lines = [
             f"🔔 *Supertrend({ST_PERIOD},{int(ST_MULT)}) Scan* • `{now_ist.strftime('%I:%M %p IST')}`",
-            f"⚡ [Open Dhan Live Charts](https://tv.dhan.co/)",
+            f"⚡ [Open Dhan Live Terminal](https://tv.dhan.co/)",
         ]
         if index_crypto_hits:
             digest_lines.append(f"\n*🚨 INDICES & CRYPTO ({len(index_crypto_hits)})*")
