@@ -8,12 +8,13 @@ import pandas as pd
 import numpy as np
 
 # ============================================================
-# CONFIGURATION (Matches your v17 Intraday Defaults)
+# CONFIGURATION (Anti-Spam Batched Digest + High-Conviction Filters)
 # ============================================================
 ST_PERIOD = int(os.getenv("ST_PERIOD", "10"))
 ST_MULT = float(os.getenv("ST_MULT", "3.0"))
-NEARBY_TOL_PCT = float(os.getenv("NEARBY_TOL_PCT", "0.50"))   # 0.50% Nearby Proximity Band
-TOUCH_TOL_PCT = float(os.getenv("TOUCH_TOL_PCT", "0.10"))     # 0.10% Touch Wick Tolerance
+NEARBY_TOL_PCT = float(os.getenv("NEARBY_TOL_PCT", "0.35"))   # 0.35% Nearby Proximity Band
+TOUCH_TOL_PCT = float(os.getenv("TOUCH_TOL_PCT", "0.08"))     # 0.08% Touch Wick Tolerance
+ALERT_MODE = os.getenv("ALERT_MODE", "TOUCHED_ONLY").strip().upper()  # "TOUCHED_ONLY" or "ALL"
 TIMEFRAMES = ["5m", "15m", "30m"]
 STATE_FILE = "sent_alerts_state.json"
 
@@ -89,14 +90,11 @@ def is_nse_market_open(now_ist: datetime) -> bool:
     return 555 <= mins <= 935
 
 
-def get_chart_links(symbol_name: str, tf: str) -> str:
+def get_tv_url(symbol_name: str, tf: str) -> str:
     tv_sym = TV_SYMBOL_OVERRIDES.get(symbol_name, f"NSE:{symbol_name.replace('-', '_').replace('&', '_')}")
     int_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "1D"}
     tv_int = int_map.get(tf, "15")
-    tv_url = f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
-    if symbol_name in ("BTC-USD", "ETH-USD"):
-        return f"📊 [TradingView]({tv_url})"
-    return f"⚡ [Dhan Live](https://tv.dhan.co/) | 📊 [TradingView]({tv_url})"
+    return f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(tv_sym)}&interval={tv_int}"
 
 
 def load_state() -> set:
@@ -111,29 +109,46 @@ def load_state() -> set:
 
 
 def save_state(sent_keys: set):
-    trimmed = list(sent_keys)[-1500:]
+    trimmed = list(sent_keys)[-2500:]
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump({"sent_keys": trimmed, "updated_ist": datetime.now(IST).isoformat()}, f)
 
 
-def send_telegram(text: str):
-    if not TG_BOT_TOKEN or not TG_CHAT_ID:
-        print("[TG DRY-RUN]", text.replace("\n", " | "))
+def send_telegram_chunked(lines: list[str]):
+    if not lines:
         return
+    if not TG_BOT_TOKEN or not TG_CHAT_ID:
+        print("[TG DRY-RUN]\n" + "\n".join(lines))
+        return
+
     url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage"
-    try:
-        SESSION.post(
-            url,
-            json={
-                "chat_id": TG_CHAT_ID,
-                "text": text,
-                "parse_mode": "Markdown",
-                "disable_web_page_preview": True,
-            },
-            timeout=10,
-        )
-    except Exception as e:
-        print(f"Telegram send error: {e}")
+    chunks = []
+    current = ""
+    for line in lines:
+        if len(current) + len(line) + 2 > 3600:
+            chunks.append(current)
+            current = line
+        else:
+            current = (current + "\n" + line) if current else line
+    if current:
+        chunks.append(current)
+
+    for idx, chunk in enumerate(chunks):
+        try:
+            SESSION.post(
+                url,
+                json={
+                    "chat_id": TG_CHAT_ID,
+                    "text": chunk,
+                    "parse_mode": "Markdown",
+                    "disable_web_page_preview": True,
+                },
+                timeout=10,
+            )
+            if idx + 1 < len(chunks):
+                time.sleep(0.5)
+        except Exception as e:
+            print(f"Telegram send error: {e}")
 
 
 def fetch_5m_df(item: dict, host_idx: int):
@@ -163,7 +178,7 @@ def fetch_5m_df(item: dict, host_idx: int):
     host = "query1.finance.yahoo.com" if host_idx % 2 == 0 else "query2.finance.yahoo.com"
     encoded = urllib.parse.quote(item["ticker"])
     url = f"https://{host}/v8/finance/chart/{encoded}?range=1mo&interval=5m"
-    for attempt in range(2):
+    for _ in range(2):
         try:
             r = SESSION.get(url, timeout=10)
             if r.status_code == 429:
@@ -200,12 +215,11 @@ def resample_ohlc(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
         return df_5m
     rule_map = {"15m": "15min", "30m": "30min", "1h": "60min"}
     rule = rule_map.get(tf, "15min")
-    res = df_5m.resample(rule, origin="start").agg({
+    return df_5m.resample(rule, origin="start").agg({
         "high": "max",
         "low": "min",
         "close": "last",
     }).dropna()
-    return res
 
 
 def compute_supertrend(df: pd.DataFrame, period: int, mult: float):
@@ -261,15 +275,15 @@ def classify_candle(high: float, low: float, close: float, st_val: float, st_dir
 
     if st_dir == 1:
         if low <= (st_val + touch_buf) and close >= (st_val - touch_buf):
-            return "TOUCHED", "🎯 Touched Bullish Support", dist_pct * 100.0
+            return "TOUCHED", "Bull Sup", dist_pct * 100.0
         if close > st_val and ((close - st_val) / st_val) <= nearby_tol:
-            return "NEARBY", "📍 Nearby Bullish Support", dist_pct * 100.0
+            return "NEARBY", "Bull Sup", dist_pct * 100.0
         return "NONE", "", dist_pct * 100.0
     else:
         if high >= (st_val - touch_buf) and close <= (st_val + touch_buf):
-            return "TOUCHED", "🎯 Touched Bearish Resistance", dist_pct * 100.0
+            return "TOUCHED", "Bear Res", dist_pct * 100.0
         if close < st_val and ((st_val - close) / st_val) <= nearby_tol:
-            return "NEARBY", "📍 Nearby Bearish Resistance", dist_pct * 100.0
+            return "NEARBY", "Bear Res", dist_pct * 100.0
         return "NONE", "", dist_pct * 100.0
 
 
@@ -284,10 +298,11 @@ def run_scan():
         for sym in ALL_NSE_FO_TICKERS:
             watchlist.append({"ticker": f"{sym}.NS", "name": sym, "type": "STOCK", "prefix": "₹"})
 
-    print(f"[{now_ist.strftime('%Y-%m-%d %H:%M IST')}] Scanning {len(watchlist)} instruments (NSE Open={nse_open})...")
+    print(f"[{now_ist.strftime('%Y-%m-%d %H:%M IST')}] Scanning {len(watchlist)} instruments (Mode={ALERT_MODE})...")
 
     sent_keys = load_state()
-    new_alerts = 0
+    touched_hits = []
+    nearby_hits = []
     ok_count = 0
 
     for idx, item in enumerate(watchlist):
@@ -302,30 +317,52 @@ def run_scan():
             if res is None:
                 continue
             st_val, st_dir, high, low, close, candle_ts = res
-            hit_type, label, dist_pct = classify_candle(high, low, close, st_val, st_dir)
+            hit_type, side_lbl, dist_pct = classify_candle(high, low, close, st_val, st_dir)
 
-            if hit_type != "NONE":
-                alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
-                if alert_key not in sent_keys:
-                    sent_keys.add(alert_key)
-                    new_alerts += 1
-                    tag = "₿ CRYPTO" if item["type"] == "CRYPTO" else ("📊 INDEX" if item["type"] == "INDEX" else "📈 F&O")
-                    status_tag = "🎯 TOUCHED ST" if hit_type == "TOUCHED" else "📍 NEARBY ST"
-                    p = item["prefix"]
-                    charts = get_chart_links(item["name"], tf)
-                    msg = (
-                        f"{tag} *{item['name']}* (`{tf}`) • *{status_tag}*\n"
-                        f"{label}\n"
-                        f"LTP: *{p}{close:,.2f}* | ST({ST_PERIOD},{int(ST_MULT)}): *{p}{st_val:,.2f}* ({dist_pct:.2f}%)\n"
-                        f"{charts}"
-                    )
-                    send_telegram(msg)
+            if hit_type == "NONE":
+                continue
+            if ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED":
+                continue
+
+            alert_key = f"{item['ticker']}_{tf}_{ST_PERIOD}_{ST_MULT}_{hit_type}_{candle_ts}"
+            if alert_key not in sent_keys:
+                sent_keys.add(alert_key)
+                p = item["prefix"]
+                tv_url = get_tv_url(item["name"], tf)
+                icon = "₿" if item["type"] == "CRYPTO" else ("📊" if item["type"] == "INDEX" else "📈")
+                entry = (
+                    f"{icon} *{item['name']}* (`{tf}`) • {side_lbl} | "
+                    f"LTP: `{p}{close:,.2f}` | ST: `{p}{st_val:,.2f}` ({dist_pct:.2f}%) • [TV]({tv_url})"
+                )
+                if hit_type == "TOUCHED":
+                    touched_hits.append((dist_pct, entry))
+                else:
+                    nearby_hits.append((dist_pct, entry))
 
         if item["type"] != "CRYPTO" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
 
     save_state(sent_keys)
-    print(f"Completed: OK={ok_count}/{len(watchlist)} | New Telegram Alerts Sent={new_alerts}")
+
+    total_new = len(touched_hits) + len(nearby_hits)
+    print(f"Completed: OK={ok_count}/{len(watchlist)} | New Matches={total_new}")
+
+    if total_new > 0:
+        touched_hits.sort(key=lambda x: x[0])
+        nearby_hits.sort(key=lambda x: x[0])
+
+        digest_lines = [
+            f"🔔 *Supertrend({ST_PERIOD},{int(ST_MULT)}) Scan* • `{now_ist.strftime('%I:%M %p IST')}`",
+            f"⚡ [Open Dhan Live Charts](https://tv.dhan.co/)",
+        ]
+        if touched_hits:
+            digest_lines.append(f"\n*🎯 TOUCHED ST ({len(touched_hits)}) — ≤{TOUCH_TOL_PCT}%*")
+            digest_lines.extend([x[1] for x in touched_hits])
+        if nearby_hits:
+            digest_lines.append(f"\n*📍 NEARBY ST ({len(nearby_hits)}) — ≤{NEARBY_TOL_PCT}%*")
+            digest_lines.extend([x[1] for x in nearby_hits])
+
+        send_telegram_chunked(digest_lines)
 
 
 if __name__ == "__main__":
