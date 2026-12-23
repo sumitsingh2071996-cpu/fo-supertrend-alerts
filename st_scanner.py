@@ -86,7 +86,11 @@ def save_state(sent_keys: set):
 def send_telegram_html_blocks(blocks: list[str], time_str: str):
     if not blocks:
         return
-    header_line = f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{time_str}</code> • <a href="https://charts.dhan.co/">Open Dhan Chart</a>'
+    header_line = (
+        f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{time_str}</code> • '
+        f'<a href="https://charts.dhan.co/">Open Dhan Chart</a> • '
+        f'<a href="https://www.tradingview.com/chart/?symbol=BINANCE%3ABTCUSDT&interval=15">BTC Chart</a>'
+    )
     if not TG_BOT_TOKEN or not TG_CHAT_ID:
         print("[TG DRY-RUN]\n" + header_line + "\n\n" + "\n\n".join(blocks))
         return
@@ -331,12 +335,10 @@ def run_scan():
         if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
 
-    # Rank all Bull & Bear stock matches by highest traded value (turnover_cr) & relative volume, then pick top 10 each
     vol_rank_fn = lambda r: (0 if r["hit_type"] == "TOUCHED" else 1, -r["turnover_cr"], -r["rvol"], r["dist_pct"])
     bull_stock_candidates.sort(key=vol_rank_fn)
     bear_stock_candidates.sort(key=vol_rank_fn)
 
-    # Deduplicate by symbol so the top 10 Bull and top 10 Bear lists feature 10 distinct liquid stocks each
     top_bull_stocks, seen_bull = [], set()
     for r in bull_stock_candidates:
         if r["name"] not in seen_bull:
