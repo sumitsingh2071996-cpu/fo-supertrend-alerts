@@ -135,7 +135,14 @@ def fmt_turnover(cr: float) -> str:
 
 def build_clean_table(title: str, rows: list[dict], mode: str = "STOCK") -> str:
     out = [f"<b>{html.escape(title)}</b>"]
-    if mode == "INDEX":
+    if mode == "MTF":
+        out.append("<code>SYM         SIDE  ENTRY        SL           TARGET</code>")
+        for r in rows:
+            sym = f"{r['name'][:11]:<11}"
+            side_c = "BL" if r["side"] == "Bull" else "BR"
+            line = f"{sym} {side_c:<4}  {r['entry_rng']:<12} {r['sl_rng']:<12} {r['tgt_rng']}"
+            out.append(f"<code>{html.escape(line)}</code>")
+    elif mode == "INDEX":
         out.append("<code>SYMBOL     TF  STG   LTP      ST    DST%</code>")
         for r in rows:
             sym = f"{r['name'][:10]:<10}"
@@ -445,7 +452,24 @@ def run_scan():
                         d15, d30, d1h = mtf_dirs.get("15m"), mtf_dirs.get("30m"), mtf_dirs.get("1h")
                         aligned = (d15 == st_dir and d30 == st_dir) and (True if not MTF_REQUIRE_1H else d1h == st_dir)
                         if aligned:
-                            mtf_precision_rows.append(dict(row))
+                            p_row = dict(row)
+                            high_b, low_b = float(highs[bar_i]), float(lows[bar_i])
+                            bar_rng = max(high_b - low_b, close * 0.0015)
+                            pad = max(abs(close - st_val) * 0.25, close * (0.0008 if item["type"] == "INDEX" else 0.0012))
+                            if side_lbl == "Bull":
+                                e_lo, e_hi = min(st_val, close - bar_rng * 0.35), close
+                                sl_lo, sl_hi = min(low_b, st_val) - pad, st_val - pad * 0.25
+                                risk = max(abs(close - sl_lo), close * 0.0025)
+                                t_lo, t_hi = close + risk * 1.5, close + risk * 2.5
+                            else:
+                                e_lo, e_hi = close, max(st_val, close + bar_rng * 0.35)
+                                sl_lo, sl_hi = max(high_b, st_val) + pad * 0.25, max(high_b, st_val) + pad
+                                risk = max(abs(sl_hi - close), close * 0.0025)
+                                t_lo, t_hi = close - risk * 2.5, close - risk * 1.5
+                            p_row["entry_rng"] = f"{fmt_px(min(e_lo, e_hi), item['prefix'])}-{fmt_px(max(e_lo, e_hi), item['prefix'])}"
+                            p_row["sl_rng"] = f"{fmt_px(min(sl_lo, sl_hi), item['prefix'])}-{fmt_px(max(sl_lo, sl_hi), item['prefix'])}"
+                            p_row["tgt_rng"] = f"{fmt_px(min(t_lo, t_hi), item['prefix'])}-{fmt_px(max(t_lo, t_hi), item['prefix'])}"
+                            mtf_precision_rows.append(p_row)
 
         if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
@@ -493,7 +517,7 @@ def run_scan():
                     break
             anchor_lbl = "15m+30m+1h" if MTF_REQUIRE_1H else "15m+30m"
             hit_lbl = "5m TCH" if MTF_TOUCH_ONLY else "5m TCH/NER"
-            blocks.append(build_clean_table(f"⚡ MTF PRECISION ({len(mtf_top)}) • {hit_lbl} + {anchor_lbl}", mtf_top, mode="STOCK"))
+            blocks.append(build_clean_table(f"⚡ MTF PRECISION ({len(mtf_top)}) • {hit_lbl} + {anchor_lbl}", mtf_top, mode="MTF"))
         if index_rows:
             blocks.append(build_clean_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, mode="INDEX"))
         if crypto_rows:
