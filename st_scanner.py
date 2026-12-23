@@ -18,6 +18,8 @@ ENABLE_MTF_PRECISION = os.getenv("ENABLE_MTF_PRECISION", "true").strip().lower()
 MTF_ANCHOR = os.getenv("MTF_ANCHOR", "15_30").strip().upper()  # "15_30" or "15_30_1H"
 MTF_REQUIRE_1H = (MTF_ANCHOR == "15_30_1H") or (os.getenv("MTF_REQUIRE_1H", "false").strip().lower() == "true")
 MTF_TOUCH_ONLY = os.getenv("MTF_TOUCH_ONLY", "true").strip().lower() == "true"
+MTF_REQUIRE_VWAP = os.getenv("MTF_REQUIRE_VWAP", "false").strip().lower() == "true"
+MTF_MIN_TURNOVER_CR = float(os.getenv("MTF_MIN_TURNOVER_CR", "0"))
 
 TIMEFRAMES = ["5m", "15m", "30m", "1h"]
 STATE_FILE = "sent_alerts_state.json"
@@ -139,7 +141,7 @@ def build_clean_table(title: str, rows: list[dict], mode: str = "STOCK") -> str:
         out.append("<code>SYM         SIDE  ENTRY        SL           TARGET</code>")
         for r in rows:
             sym = f"{r['name'][:11]:<11}"
-            side_c = "BL" if r["side"] == "Bull" else "BR"
+            side_c = ("BL" if r["side"] == "Bull" else "BR") + (r.get("vwap_tag") or "")
             line = f"{sym} {side_c:<4}  {r['entry_rng']:<12} {r['sl_rng']:<12} {r['tgt_rng']}"
             out.append(f"<code>{html.escape(line)}</code>")
     elif mode == "INDEX":
@@ -246,6 +248,27 @@ def fetch_asset_tf_map(item: dict, host_idx: int) -> dict:
             tf_map[tf] = resample_nse_session_aligned(df_5m, tf)
     return tf_map
 
+
+def compute_session_vwap(df_5m: pd.DataFrame):
+    if df_5m is None or df_5m.empty:
+        return None
+    ts_utc = df_5m.index.astype("int64") // 10**9
+    ist_sec = ts_utc + 19800
+    ist_day = ist_sec // 86400
+    sec_in_day = ist_sec - ist_day * 86400
+    mask = (sec_in_day >= 33300) & (sec_in_day < 55800)
+    sub = df_5m[mask]
+    if sub.empty:
+        return None
+    days = ist_day[mask]
+    cur_day = days[-1]
+    day_sub = sub[days == cur_day]
+    tp = (day_sub["high"].to_numpy(dtype=float) + day_sub["low"].to_numpy(dtype=float) + day_sub["close"].to_numpy(dtype=float)) / 3.0
+    vol = day_sub["volume"].to_numpy(dtype=float)
+    tot_vol = float(np.sum(vol))
+    if tot_vol <= 0:
+        return None
+    return float(np.sum(tp * vol) / tot_vol)
 
 def compute_5m_liquidity(df_5m: pd.DataFrame) -> tuple[float, float]:
     if df_5m is None or len(df_5m) < 5 or "volume" not in df_5m.columns:
@@ -376,6 +399,7 @@ def run_scan():
         is_crypto = item["type"] == "CRYPTO"
         is_priority = item["type"] in ("INDEX", "CRYPTO")
         rvol, turnover_cr = compute_5m_liquidity(tf_map.get("5m")) if item["type"] == "STOCK" else (1.0, 0.0)
+        session_vwap = compute_session_vwap(tf_map.get("5m")) if item["type"] == "STOCK" else None
 
         touch_tol = INDEX_TOUCH_TOL_PCT if is_priority else STOCK_TOUCH_TOL_PCT
         nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
@@ -450,7 +474,11 @@ def run_scan():
                     hit_ok = (hit_type == "TOUCHED") if MTF_TOUCH_ONLY else (hit_type in ("TOUCHED", "NEARBY"))
                     if hit_ok:
                         d15, d30, d1h = mtf_dirs.get("15m"), mtf_dirs.get("30m"), mtf_dirs.get("1h")
-                        aligned = (d15 == st_dir and d30 == st_dir) and (True if not MTF_REQUIRE_1H else d1h == st_dir)
+                        vwap_ok = None if session_vwap is None else ((close >= session_vwap) if st_dir == 1 else (close <= session_vwap))
+                        vol_ok = (item["type"] != "STOCK") or (turnover_cr >= MTF_MIN_TURNOVER_CR)
+                        aligned = (d15 == st_dir and d30 == st_dir) and (True if not MTF_REQUIRE_1H else d1h == st_dir) and vol_ok
+                        if MTF_REQUIRE_VWAP and vwap_ok is False:
+                            aligned = False
                         if aligned:
                             p_row = dict(row)
                             high_b, low_b = float(highs[bar_i]), float(lows[bar_i])
@@ -469,6 +497,7 @@ def run_scan():
                             p_row["entry_rng"] = f"{fmt_px(min(e_lo, e_hi), item['prefix'])}-{fmt_px(max(e_lo, e_hi), item['prefix'])}"
                             p_row["sl_rng"] = f"{fmt_px(min(sl_lo, sl_hi), item['prefix'])}-{fmt_px(max(sl_lo, sl_hi), item['prefix'])}"
                             p_row["tgt_rng"] = f"{fmt_px(min(t_lo, t_hi), item['prefix'])}-{fmt_px(max(t_lo, t_hi), item['prefix'])}"
+                            p_row["vwap_tag"] = "" if vwap_ok is None else ("V+" if vwap_ok else "V-")
                             mtf_precision_rows.append(p_row)
 
         if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
