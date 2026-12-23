@@ -56,17 +56,17 @@ ALL_NSE_FO_TICKERS = (
     "TVSMOTOR,UBL,ULTRACEMCO,UNIONBANK,UNITDSPR,UPL,VBL,VEDL,VOLTAS,WIPRO,YESBANK,ZYDUSLIFE"
 ).split(",")
 
-DHAN_INDEX_URLS = {
-    "NIFTY 50": "https://dhan.co/indices/nifty-50-index/",
-    "BANKNIFTY": "https://dhan.co/indices/nifty-bank-index/",
-    "FINNIFTY": "https://dhan.co/indices/nifty-financial-services-index/",
-    "MIDCPNIFTY": "https://dhan.co/indices/nifty-midcap-select-index/",
-    "SENSEX": "https://dhan.co/indices/bse-sensex-index/",
-}
-
-CRYPTO_TV_MAP = {
-    "BTC-USD": "BINANCE:BTCUSDT",
-    "ETH-USD": "BINANCE:ETHUSDT",
+TV_PUBLIC_SLUGS = {
+    "NIFTY 50": "NSE-NIFTY",
+    "BANKNIFTY": "NSE-BANKNIFTY",
+    "FINNIFTY": "NSE-CNXFINANCE",
+    "MIDCPNIFTY": "NSE-NIFTYMIDCAP150",
+    "SENSEX": "BSE-SENSEX",
+    "BTC-USD": "BINANCE-BTCUSDT",
+    "ETH-USD": "BINANCE-ETHUSDT",
+    "BAJAJ-AUTO": "NSE-BAJAJ_AUTO",
+    "M&M": "NSE-M_M",
+    "M&MFIN": "NSE-M_MFIN",
 }
 
 SESSION = requests.Session()
@@ -81,13 +81,8 @@ def is_nse_market_open(now_ist: datetime) -> bool:
 
 
 def get_chart_link(symbol_name: str, asset_type: str, tf: str) -> tuple[str, str]:
-    int_val = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "1D"}.get(tf, "15")
-    if asset_type == "CRYPTO":
-        sym = CRYPTO_TV_MAP.get(symbol_name, "BINANCE:BTCUSDT")
-        return "TV", f"https://www.tradingview.com/chart/?symbol={urllib.parse.quote(sym)}&interval={int_val}"
-    if asset_type == "INDEX":
-        return "Dhan", DHAN_INDEX_URLS.get(symbol_name, "https://tv.dhan.co/")
-    return "Dhan", "https://tv.dhan.co/"
+    slug = TV_PUBLIC_SLUGS.get(symbol_name, f"NSE-{symbol_name.replace('-', '_').replace('&', '_')}")
+    return "TV", f"https://in.tradingview.com/symbols/{urllib.parse.quote(slug)}/"
 
 
 def load_state() -> set:
@@ -322,7 +317,7 @@ def run_scan():
         stock_touched_rows.sort(key=lambda r: r["dist_pct"])
         stock_nearby_rows.sort(key=lambda r: r["dist_pct"])
 
-        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code>']
+        blocks = [f'🔔 <b>Supertrend({ST_PERIOD},{int(ST_MULT)}) Alert</b> • <code>{now_ist.strftime("%I:%M %p IST")}</code> • <a href="https://charts.dhan.co/">Open Dhan</a>']
         if index_rows:
             blocks.append(build_inline_table(f"📊 INDICES ({len(index_rows)}) • T=Touch, N=Near", index_rows, include_status_col=True))
         if crypto_rows:
