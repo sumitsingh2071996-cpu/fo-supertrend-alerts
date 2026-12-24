@@ -1,4 +1,19 @@
+name: Supertrend Auto-Scanner
 
+on:
+  schedule:
+    - cron: "45 3 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pandas numpy
       - name: Diagnose Proxy Fetch
         env:
           CUSTOM_PROXY_URL: ${{ secrets.CUSTOM_PROXY_URL }}
@@ -13,23 +28,6 @@
           print("PROXY_SET:", bool(proxy), "STATUS:", r.status_code, "LEN:", len(r.text))
           print("BODY:", r.text[:200].replace("\n", " "))
           EOF
-
-name: Supertrend Auto-Scanner
-
-on:
-  schedule:
-    - cron: "45 3 * * 1-5" # Check your UTC schedule for 09:15-15:30 IST
-  workflow_dispatch:
-
-jobs:
-  scan:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: pip install requests pandas numpy
       - name: Run Supertrend Scanner
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
