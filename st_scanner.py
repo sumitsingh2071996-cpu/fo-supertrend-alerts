@@ -12,10 +12,10 @@ STOCK_ALERT_MODE = os.getenv("ALERT_MODE", "TOUCHED_ONLY").strip().upper()
 INDEX_TOUCH_TOL_PCT = float(os.getenv("INDEX_TOUCH_TOL_PCT", "0.15"))
 INDEX_NEARBY_TOL_PCT = float(os.getenv("INDEX_NEARBY_TOL_PCT", "0.35"))
 INDEX_CANDLE_LOOKBACK = int(os.getenv("INDEX_CANDLE_LOOKBACK", "2"))
-TOP_STOCK_PICKS = int(os.getenv("TOP_STOCK_PICKS", "10"))  # Top 10 Bull + Top 10 Bear by volume
+TOP_STOCK_PICKS = int(os.getenv("TOP_STOCK_PICKS", "10"))
 CLOSED_CANDLES_ONLY = os.getenv("CLOSED_CANDLES_ONLY", "true").strip().lower() == "true"
 ENABLE_MTF_PRECISION = os.getenv("ENABLE_MTF_PRECISION", "true").strip().lower() == "true"
-MTF_ANCHOR = os.getenv("MTF_ANCHOR", "15_30").strip().upper()  # "15_30" or "15_30_1H"
+MTF_ANCHOR = os.getenv("MTF_ANCHOR", "15_30").strip().upper()
 MTF_REQUIRE_1H = (MTF_ANCHOR == "15_30_1H") or (os.getenv("MTF_REQUIRE_1H", "false").strip().lower() == "true")
 MTF_TOUCH_ONLY = os.getenv("MTF_TOUCH_ONLY", "true").strip().lower() == "true"
 MTF_REQUIRE_VWAP = os.getenv("MTF_REQUIRE_VWAP", "true").strip().lower() == "true"
@@ -25,6 +25,7 @@ TIMEFRAMES = ["5m", "15m", "30m", "1h"]
 STATE_FILE = "sent_alerts_state.json"
 TG_BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.getenv("TG_CHAT_ID", "").strip()
+CUSTOM_PROXY_URL = os.getenv("CUSTOM_PROXY_URL", "").strip()
 IST = timezone(timedelta(hours=5, minutes=30))
 
 CRYPTO_ASSETS = [
@@ -40,7 +41,6 @@ FO_INDICES = [
     {"ticker": "^BSESN", "fallbacks": [], "name": "SENSEX", "type": "INDEX", "prefix": ""},
 ]
 
-# Updated NSE F&O Underlyings List (aligned with v21 HTML: LTM, TMPV, ICICILIFE, no PEL)
 ALL_NSE_FO_TICKERS = (
     "360ONE,ABB,ABCAPITAL,ABFRL,ACC,ACUTAAS,ADANIENSOL,ADANIENT,ADANIGREEN,ADANIPORTS,ADANIPOWER,"
     "ALKEM,AMBER,AMBUJACEM,ANANDRATHI,ANGELONE,APARINDS,APLAPOLLO,APOLLOHOSP,APOLLOTYRE,ASHOKLEY,"
@@ -162,16 +162,27 @@ def build_clean_table(title: str, rows: list[dict], mode: str = "STOCK") -> str:
     return "\n".join(out)
 
 
+def _wrap_proxy(target_url: str) -> str:
+    if not CUSTOM_PROXY_URL:
+        return target_url
+    base = CUSTOM_PROXY_URL
+    if "workers.dev" in base and "?url=" not in base:
+        base = base.rstrip("/") + "/?url="
+    return base + urllib.parse.quote(target_url, safe="")
+
+
 def fetch_yahoo_ticker(ticker: str, host_idx: int):
     host = "query1.finance.yahoo.com" if host_idx % 2 == 0 else "query2.finance.yahoo.com"
-    url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(ticker)}?range=1mo&interval=5m"
+    raw_url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(ticker)}?range=1mo&interval=5m"
+    url = _wrap_proxy(raw_url)
     for _ in range(2):
         try:
-            r = SESSION.get(url, timeout=10)
+            r = SESSION.get(url, timeout=12)
             if r.status_code == 429:
                 time.sleep(1.0)
                 host = "query2.finance.yahoo.com" if host == "query1.finance.yahoo.com" else "query1.finance.yahoo.com"
-                url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(ticker)}?range=1mo&interval=5m"
+                raw_url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(ticker)}?range=1mo&interval=5m"
+                url = _wrap_proxy(raw_url)
                 continue
             if r.status_code != 200:
                 return None
@@ -270,6 +281,7 @@ def compute_session_vwap(df_5m: pd.DataFrame):
         return None
     return float(np.sum(tp * vol) / tot_vol)
 
+
 def build_plan(data_df: pd.DataFrame, idx: int, st_val: float, is_bull: bool, item: dict) -> dict:
     closes = data_df["close"].to_numpy(dtype=float)
     highs = data_df["high"].to_numpy(dtype=float)
@@ -331,7 +343,7 @@ def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     step_sec = step_mins * 60
 
     ts_utc = df_5m.index.astype("int64") // 10**9
-    ist_sec = ts_utc + 19800  # UTC + 5h30m
+    ist_sec = ts_utc + 19800
     ist_day = ist_sec // 86400
     sec_in_day = ist_sec - (ist_day * 86400)
     valid_mask = (sec_in_day >= 33300) & (sec_in_day < 55800)
@@ -340,7 +352,7 @@ def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
         return df_valid
     ist_day = ist_day[valid_mask]
     sec_in_day = sec_in_day[valid_mask]
-    sec_since_open = sec_in_day - 33300  # 09:15:00 IST = 33,300s
+    sec_since_open = sec_in_day - 33300
     bar_idx_in_day = sec_since_open // step_sec
 
     bucket_keys = (ist_day * 10000) + bar_idx_in_day
@@ -366,7 +378,7 @@ def is_bar_closed(bar_start_ts: int, tf: str, now_ts: int, is_crypto: bool) -> b
         return now_ts >= (bar_start_ts + step_mins * 60)
     bar_ist_sec = bar_start_ts + 19800
     bar_day_start_utc = (bar_ist_sec // 86400) * 86400 - 19800
-    session_close_utc = bar_day_start_utc + 55800  # 15:30 IST in UTC
+    session_close_utc = bar_day_start_utc + 55800
     if step_mins >= 1440:
         return now_ts >= session_close_utc
     candle_end_utc = min(bar_start_ts + step_mins * 60, session_close_utc)
@@ -446,7 +458,6 @@ def run_scan():
         nearby_tol = INDEX_NEARBY_TOL_PCT if is_priority else STOCK_NEARBY_TOL_PCT
         lookback = INDEX_CANDLE_LOOKBACK if is_priority else 1
 
-        # Compute closed-bar Supertrend directions for MTF Precision anchor check (matches HTML v21)
         mtf_dirs = {}
         for m_tf in ("5m", "15m", "30m", "1h"):
             d_m = tf_map.get(m_tf)
