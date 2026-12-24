@@ -73,6 +73,19 @@ SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)
 _YF_DEBUG_COUNT = 0
 
 
+def _index_to_unix_sec(idx_obj) -> np.ndarray:
+    dt_idx = pd.DatetimeIndex(idx_obj)
+    if dt_idx.tz is None:
+        dt_idx = dt_idx.tz_localize("UTC")
+    else:
+        dt_idx = dt_idx.tz_convert("UTC")
+    try:
+        dt_idx = dt_idx.as_unit("ns")
+    except Exception:
+        pass
+    return dt_idx.asi8 // 10**9
+
+
 def is_nse_market_open(now_ist: datetime) -> bool:
     if now_ist.weekday() >= 5:
         return False
@@ -207,14 +220,15 @@ def fetch_yahoo_ticker(ticker: str, host_idx: int):
                 _log_yf_debug(f"[YF_NO_CLOSE] {ticker}")
                 return None
             vols = q.get("volume") or [0] * len(ts)
+            ts_series = pd.to_datetime(ts, unit="s", utc=True)
             df = pd.DataFrame({
-                "timestamp": pd.to_datetime(ts, unit="s", utc=True),
+                "timestamp": ts_series,
                 "high": q["high"],
                 "low": q["low"],
                 "close": q["close"],
                 "volume": vols,
             }).dropna(subset=["high", "low", "close"])
-            ts_sec = df["timestamp"].astype("int64") // 10**9
+            ts_sec = _index_to_unix_sec(df["timestamp"])
             ist_sec = ts_sec + 19800
             sec_in_day = ist_sec - (ist_sec // 86400) * 86400
             df = df[(sec_in_day >= 33300) & (sec_in_day < 55800)]
@@ -280,7 +294,7 @@ def fetch_asset_tf_map(item: dict, host_idx: int) -> dict:
 def compute_session_vwap(df_5m: pd.DataFrame):
     if df_5m is None or df_5m.empty:
         return None
-    ts_utc = df_5m.index.astype("int64") // 10**9
+    ts_utc = _index_to_unix_sec(df_5m.index)
     ist_sec = ts_utc + 19800
     ist_day = ist_sec // 86400
     sec_in_day = ist_sec - ist_day * 86400
@@ -359,7 +373,7 @@ def resample_nse_session_aligned(df_5m: pd.DataFrame, tf: str) -> pd.DataFrame:
     step_mins = {"15m": 15, "30m": 30, "1h": 60}.get(tf, 15)
     step_sec = step_mins * 60
 
-    ts_utc = df_5m.index.astype("int64") // 10**9
+    ts_utc = _index_to_unix_sec(df_5m.index)
     ist_sec = ts_utc + 19800
     ist_day = ist_sec // 86400
     sec_in_day = ist_sec - (ist_day * 86400)
@@ -404,7 +418,7 @@ def is_bar_closed(bar_start_ts: int, tf: str, now_ts: int, is_crypto: bool) -> b
 
 def compute_supertrend_series(df: pd.DataFrame, period: int, mult: float):
     highs, lows, closes = df["high"].to_numpy(dtype=float), df["low"].to_numpy(dtype=float), df["close"].to_numpy(dtype=float)
-    timestamps = df.index.astype("int64") // 10**9
+    timestamps = _index_to_unix_sec(df.index)
     n = len(closes)
     if n < period + 2:
         return None
