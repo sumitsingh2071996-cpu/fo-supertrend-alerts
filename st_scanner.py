@@ -20,6 +20,7 @@ MTF_REQUIRE_1H = (MTF_ANCHOR == "15_30_1H") or (os.getenv("MTF_REQUIRE_1H", "fal
 MTF_TOUCH_ONLY = os.getenv("MTF_TOUCH_ONLY", "true").strip().lower() == "true"
 MTF_REQUIRE_VWAP = os.getenv("MTF_REQUIRE_VWAP", "true").strip().lower() == "true"
 MTF_MIN_TURNOVER_CR = float(os.getenv("MTF_MIN_TURNOVER_CR", "0"))
+YF_DEBUG_LIMIT = int(os.getenv("YF_DEBUG_LIMIT", "15"))
 
 TIMEFRAMES = ["5m", "15m", "30m", "1h"]
 STATE_FILE = "sent_alerts_state.json"
@@ -69,6 +70,7 @@ ALL_NSE_FO_TICKERS = (
 
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
+_YF_DEBUG_COUNT = 0
 
 
 def is_nse_market_open(now_ist: datetime) -> bool:
@@ -171,27 +173,38 @@ def _wrap_proxy(target_url: str) -> str:
     return base + urllib.parse.quote(target_url, safe="")
 
 
+def _log_yf_debug(msg: str):
+    global _YF_DEBUG_COUNT
+    if _YF_DEBUG_COUNT < YF_DEBUG_LIMIT:
+        _YF_DEBUG_COUNT += 1
+        print(msg)
+
+
 def fetch_yahoo_ticker(ticker: str, host_idx: int):
     host = "query1.finance.yahoo.com" if host_idx % 2 == 0 else "query2.finance.yahoo.com"
     raw_url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(ticker)}?range=1mo&interval=5m"
     url = _wrap_proxy(raw_url)
-    for _ in range(2):
+    for attempt in range(2):
         try:
             r = SESSION.get(url, timeout=12)
             if r.status_code == 429:
-                time.sleep(1.0)
+                _log_yf_debug(f"[YF_429] {ticker} attempt={attempt+1}")
+                time.sleep(1.5 * (attempt + 1))
                 host = "query2.finance.yahoo.com" if host == "query1.finance.yahoo.com" else "query1.finance.yahoo.com"
                 raw_url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(ticker)}?range=1mo&interval=5m"
                 url = _wrap_proxy(raw_url)
                 continue
             if r.status_code != 200:
+                _log_yf_debug(f"[YF_HTTP] {ticker} status={r.status_code} body={r.text[:120]!r}")
                 return None
             res = r.json().get("chart", {}).get("result", [])
             if not res:
+                _log_yf_debug(f"[YF_EMPTY_RES] {ticker}")
                 return None
             ts = res[0].get("timestamp", [])
             q = res[0].get("indicators", {}).get("quote", [{}])[0]
             if not ts or "close" not in q:
+                _log_yf_debug(f"[YF_NO_CLOSE] {ticker}")
                 return None
             vols = q.get("volume") or [0] * len(ts)
             df = pd.DataFrame({
@@ -206,8 +219,12 @@ def fetch_yahoo_ticker(ticker: str, host_idx: int):
             sec_in_day = ist_sec - (ist_sec // 86400) * 86400
             df = df[(sec_in_day >= 33300) & (sec_in_day < 55800)]
             df["volume"] = df["volume"].fillna(0.0)
-            return df.set_index("timestamp") if len(df) >= 30 else None
-        except Exception:
+            if len(df) < 30:
+                _log_yf_debug(f"[YF_SHORT] {ticker} rows={len(df)}")
+                return None
+            return df.set_index("timestamp")
+        except Exception as e:
+            _log_yf_debug(f"[YF_EXC] {ticker} err={type(e).__name__}: {e}")
             time.sleep(0.5)
     return None
 
