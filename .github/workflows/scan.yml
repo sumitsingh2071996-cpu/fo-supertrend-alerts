@@ -1,3 +1,19 @@
+
+      - name: Diagnose Proxy Fetch
+        env:
+          CUSTOM_PROXY_URL: ${{ secrets.CUSTOM_PROXY_URL }}
+        run: |
+          python - <<'EOF'
+          import os, urllib.parse, requests
+          proxy = os.getenv("CUSTOM_PROXY_URL", "").strip()
+          target = "https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=5d&interval=5m"
+          base = proxy.rstrip("/") + "/?url=" if ("workers.dev" in proxy and "?url=" not in proxy) else proxy
+          url = (base + urllib.parse.quote(target, safe="")) if proxy else target
+          r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+          print("PROXY_SET:", bool(proxy), "STATUS:", r.status_code, "LEN:", len(r.text))
+          print("BODY:", r.text[:200].replace("\n", " "))
+          EOF
+
 name: Supertrend Auto-Scanner
 
 on:
