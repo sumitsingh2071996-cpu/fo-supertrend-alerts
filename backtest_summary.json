@@ -1,0 +1,21 @@
+{
+  "updated_at_ist": "2026-12-26 22:37 IST",
+  "disclaimer": "Simulated candle-level backtest (no slippage, brokerage, or intra-bar tick sequence).",
+  "stats": {
+    "total_logged": 0,
+    "graded": 0,
+    "wins": 0,
+    "win_t2": 0,
+    "win_t1": 0,
+    "losses": 0,
+    "untriggered": 0,
+    "ambiguous": 0,
+    "open_eod": 0,
+    "pending": 0,
+    "win_rate_pct": 0.0,
+    "net_r": 0,
+    "p1_win_rate_pct": 0.0,
+    "p2_win_rate_pct": 0.0
+  },
+  "trades": []
+}
