@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 import requests
 import pandas as pd
 import numpy as np
+from mtf_journal import append_mtf_signal
 
 ST_PERIOD = int(os.getenv("ST_PERIOD", "10"))
 ST_MULT = float(os.getenv("ST_MULT", "3.0"))
@@ -20,6 +21,7 @@ MTF_REQUIRE_1H = (MTF_ANCHOR == "15_30_1H") or (os.getenv("MTF_REQUIRE_1H", "fal
 MTF_TOUCH_ONLY = os.getenv("MTF_TOUCH_ONLY", "true").strip().lower() == "true"
 MTF_REQUIRE_VWAP = os.getenv("MTF_REQUIRE_VWAP", "true").strip().lower() == "true"
 MTF_MIN_TURNOVER_CR = float(os.getenv("MTF_MIN_TURNOVER_CR", "0"))
+SIGNALS_LOG_FILE = os.getenv("SIGNALS_LOG_FILE", "signals_log.json").strip()
 YF_DEBUG_LIMIT = int(os.getenv("YF_DEBUG_LIMIT", "15"))
 
 TIMEFRAMES = ["5m", "15m", "30m", "1h"]
@@ -474,6 +476,7 @@ def run_scan():
     index_rows, crypto_rows, mtf_precision_rows = [], [], []
     bull_stock_candidates, bear_stock_candidates = [], []
     ok_count = 0
+    logged_mtf_count = 0
 
     for idx, item in enumerate(watchlist):
         tf_map = fetch_asset_tf_map(item, idx)
@@ -570,6 +573,28 @@ def run_scan():
                             p_row["tgt_rng"] = f"{plan['t1']}/{plan['t2']}"
                             p_row["vwap_tag"] = "" if vwap_ok is None else ("V+" if vwap_ok else "V-")
                             mtf_precision_rows.append(p_row)
+                            try:
+                                added = append_mtf_signal(
+                                    symbol=item["name"],
+                                    candle_ts=candle_ts,
+                                    side="BULL" if st_dir == 1 else "BEAR",
+                                    close=close,
+                                    st_val=st_val,
+                                    high=float(highs[bar_i]),
+                                    low=float(lows[bar_i]),
+                                    tf="5m",
+                                    ticker=item["ticker"],
+                                    is_index=(item["type"] == "INDEX"),
+                                    is_crypto=is_crypto,
+                                    vwap_aligned=vwap_ok,
+                                    turnover_cr=turnover_cr,
+                                    rvol=rvol,
+                                    log_path=SIGNALS_LOG_FILE,
+                                )
+                                if added:
+                                    logged_mtf_count += 1
+                            except Exception as e:
+                                print(f"MTF journal write error ({item['name']}): {e}")
 
         if item["type"] == "STOCK" and (idx + 1) % 10 == 0:
             time.sleep(0.35)
@@ -598,7 +623,7 @@ def run_scan():
 
     save_state(sent_keys)
     total_new = len(index_rows) + len(crypto_rows) + len(top_bull_stocks) + len(top_bear_stocks)
-    print(f"Completed: OK={ok_count}/{len(watchlist)} | Indices={len(index_rows)}, Crypto={len(crypto_rows)}, TopBull={len(top_bull_stocks)}, TopBear={len(top_bear_stocks)}")
+    print(f"Completed: OK={ok_count}/{len(watchlist)} | Indices={len(index_rows)}, Crypto={len(crypto_rows)}, TopBull={len(top_bull_stocks)}, TopBear={len(top_bear_stocks)} | MTF_Logged={logged_mtf_count}")
 
     if total_new > 0:
         rank_fn = lambda r: (0 if r["hit_type"] == "TOUCHED" else 1, r["dist_pct"])
