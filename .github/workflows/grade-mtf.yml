@@ -2,12 +2,16 @@ name: Grade MTF Signals
 
 on:
   schedule:
-    - cron: "15 10 * * 1-5" # 3:45 PM IST (Mon-Fri after NSE close)
-    - cron: "30 12 * * 1-5" # 6:00 PM IST backup pass
+    - cron: "15 10 * * 1-5"
+    - cron: "30 12 * * 1-5"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: repo-main-writer
+  cancel-in-progress: false
 
 jobs:
   grade:
@@ -17,17 +21,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - run: pip install requests pandas numpy
       - name: Run MTF grader & merge HTML exports
         env:
           CUSTOM_PROXY_URL: ${{ secrets.CUSTOM_PROXY_URL }}
         run: |
           shopt -s nullglob
-          exports=(html_mtf_signals_*.json)
-          python grade_mtf.py \
-            --log signals_log.json \
-            --out backtest_summary.json \
-            --merge "${exports[@]}" \
-            --proxy "$CUSTOM_PROXY_URL"
+          MERGES=(html_mtf_signals_*.json)
+          if [ ${#MERGES[@]} -gt 0 ]; then
+            python grade_mtf.py --log signals_log.json --out backtest_summary.json --merge "${MERGES[@]}"
+          else
+            python grade_mtf.py --log signals_log.json --out backtest_summary.json
+          fi
       - name: Commit updated journal & summary
         run: |
           git config user.name "github-actions[bot]"
@@ -35,5 +40,8 @@ jobs:
           git add signals_log.json backtest_summary.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: grade MTF signals"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 2
+            done
           fi
