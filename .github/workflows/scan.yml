@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: repo-main-writer
+  cancel-in-progress: false
+
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -39,5 +43,8 @@ jobs:
           git add signals_log.json sent_alerts_state.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: log MTF signals"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 2
+            done
           fi
