@@ -1,6 +1,26 @@
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _normalize_record(rec: dict[str, Any]) -> dict[str, Any]:
+    r = dict(rec)
+    if not r.get("ts") and r.get("candle_ts"):
+        try:
+            r["ts"] = datetime.fromtimestamp(int(r["candle_ts"]), tz=IST).isoformat()
+        except Exception:
+            r["ts"] = ""
+    ticker = str(r.get("ticker", "") or "")
+    symbol = str(r.get("symbol", "") or "")
+    if ticker and not symbol.endswith((".NS", "-USD")) and not symbol.startswith("^"):
+        r["symbol"] = ticker
+    r.setdefault("strategy_id", "MTF_PRECISION")
+    r.setdefault("status", "PENDING")
+    return r
 
 
 def load_signals_log(path: str = "signals_log.json") -> list[dict[str, Any]]:
@@ -9,14 +29,21 @@ def load_signals_log(path: str = "signals_log.json") -> list[dict[str, Any]]:
         return []
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
+        if isinstance(data, dict) and isinstance(data.get("signals"), list):
+            items = data["signals"]
+        elif isinstance(data, list):
+            items = data
+        else:
+            return []
+        return [_normalize_record(rec) for rec in items if isinstance(rec, dict)]
     except Exception:
         return []
 
 
 def save_signals_log(records: list[dict[str, Any]], path: str = "signals_log.json") -> None:
     p = Path(path)
-    p.write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    normalized = [_normalize_record(rec) for rec in records if isinstance(rec, dict)]
+    p.write_text(json.dumps(normalized, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _signal_key(rec: dict[str, Any]) -> tuple[str, str, str, str]:
@@ -57,6 +84,7 @@ def append_signal(
     if extra:
         record.update(extra)
 
+    record = _normalize_record(record)
     existing_keys = {_signal_key(r) for r in records}
     key = _signal_key(record)
     if key in existing_keys:
@@ -102,14 +130,10 @@ def merge_external_signals(
     records: list[dict[str, Any]],
     external_paths: list[str],
 ) -> list[dict[str, Any]]:
-    merged = list(records)
+    merged = [_normalize_record(r) for r in records if isinstance(r, dict)]
     seen = {_signal_key(r) for r in merged}
     for ext_path in external_paths:
         for rec in load_signals_log(ext_path):
-            if not isinstance(rec, dict):
-                continue
-            rec.setdefault("strategy_id", "MTF_PRECISION")
-            rec.setdefault("status", "PENDING")
             key = _signal_key(rec)
             if key not in seen:
                 seen.add(key)
