@@ -67,6 +67,37 @@ def append_signal(
     return True
 
 
+def append_mtf_signal(
+    *args: Any,
+    strategy_id: str = "MTF_PRECISION",
+    **kwargs: Any,
+) -> bool:
+    """Backward-compatible entry point expected by st_scanner.py."""
+    if len(args) == 1 and isinstance(args[0], dict):
+        payload = dict(args[0])
+        path = kwargs.get("path", payload.pop("path", "signals_log.json"))
+        return append_signal(
+            symbol=str(payload.get("symbol", "")),
+            ts=str(payload.get("ts", "")),
+            side=str(payload.get("side", "")),
+            entry=float(payload.get("entry", 0.0)),
+            sl=float(payload.get("sl", 0.0)),
+            t1=float(payload.get("t1", 0.0)),
+            t2=float(payload.get("t2", payload.get("t1", 0.0))),
+            vwap_aligned=bool(payload.get("vwap_aligned", False)),
+            strategy_id=str(payload.get("strategy_id", strategy_id or "MTF_PRECISION")),
+            path=path,
+            extra={
+                k: v
+                for k, v in payload.items()
+                if k not in {"symbol", "ts", "side", "entry", "sl", "t1", "t2", "vwap_aligned", "strategy_id", "status"}
+            } or None,
+        )
+
+    kwargs.setdefault("strategy_id", strategy_id)
+    return append_signal(*args, **kwargs)
+
+
 def merge_external_signals(
     records: list[dict[str, Any]],
     external_paths: list[str],
