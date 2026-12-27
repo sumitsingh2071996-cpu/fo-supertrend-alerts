@@ -14,10 +14,13 @@ def _normalize_record(rec: dict[str, Any]) -> dict[str, Any]:
             r["ts"] = datetime.fromtimestamp(int(r["candle_ts"]), tz=IST).isoformat()
         except Exception:
             r["ts"] = ""
-    ticker = str(r.get("ticker", "") or "")
-    symbol = str(r.get("symbol", "") or "")
-    if ticker and not symbol.endswith((".NS", "-USD")) and not symbol.startswith("^"):
-        r["symbol"] = ticker
+    symbol = str(r.get("symbol", "") or "").strip()
+    ticker = str(r.get("ticker", "") or "").strip()
+    if not symbol and ticker:
+        symbol = ticker
+    if symbol.endswith(".NS") and not r.get("isIndex") and not r.get("isCrypto"):
+        r.setdefault("ticker", symbol)
+    r["symbol"] = symbol
     r.setdefault("strategy_id", "MTF_PRECISION")
     r.setdefault("status", "PENDING")
     return r
