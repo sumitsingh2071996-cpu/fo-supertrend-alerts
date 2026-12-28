@@ -2267,7 +2267,7 @@
     "sl": 399.0705,
     "source": "HTML_MOBILE",
     "st_val": 399.270365252923,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "LICI",
     "t1": 402.6758,
@@ -2276,7 +2276,8 @@
     "ticker": "LICI.NS",
     "turnover_cr": 2.35553706402588,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:19:28+05:30"
+    "ts": "2026-12-28T11:19:28+05:30",
+    "realized_r": -1.0
   },
   {
     "symbol": "POONAWALLA",
