@@ -1,10 +1,8 @@
-name: Supertrend Auto-Scanner
+name: MTF Scan & Alerts
 
 on:
   schedule:
-    - cron: "45-59/5 3 * * 1-5"
-    - cron: "*/5 4-9 * * 1-5"
-    - cron: "0,5,10,15,20,25,30 10 * * 1-5"
+    - cron: "*/5 3-10 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -19,30 +17,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - run: pip install requests pandas numpy
-      - name: Run Supertrend Scanner
+
+      - name: Run MTF scanner, Telegram alerts & journal append
         env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CUSTOM_PROXY_URL: ${{ secrets.CUSTOM_PROXY_URL }}
-          ST_PERIOD: "10"
-          ST_MULT: "3"
-          NEARBY_TOL_PCT: "0.50"
-          TOUCH_TOL_PCT: "0.10"
-          FORCE_NSE_SCAN: "false"
-          MTF_REQUIRE_VWAP: "false"
-          YF_DEBUG_LIMIT: "0"
         run: python st_scanner.py
-      - name: Commit MTF signals log & state
+
+      - name: Commit updated signals_log.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add signals_log.json sent_alerts_state.json
+          git add signals_log.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore: log MTF signals"
+            git commit -m "chore: append MTF alert signals"
             for i in 1 2 3; do
               git pull --rebase origin main && git push && break
               sleep 2
