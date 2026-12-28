@@ -775,7 +775,7 @@
     "t2": 539.6558000488283,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "SUNTV_5m_1798434000_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "SUNTV.NS",
@@ -791,7 +791,8 @@
     "low": 547.0,
     "risk_pct": 0.537,
     "turnover_cr": 0.01597299071044922,
-    "rvol": 0.08614564831261101
+    "rvol": 0.08614564831261101,
+    "realized_r": -1.0
   },
   {
     "symbol": "SENSEX",
@@ -890,7 +891,7 @@
     "t2": 82036.8618162503,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "SENSEX_5m_1798434000_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "^BSESN",
@@ -906,7 +907,8 @@
     "low": 82295.796875,
     "risk_pct": 0.126,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798106100,
@@ -1794,7 +1796,7 @@
     "sl": 706.583,
     "source": "HTML_MOBILE",
     "st_val": 706.018570147366,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "TITAGARH",
     "t1": 701.3755,
@@ -1803,7 +1805,8 @@
     "ticker": "TITAGARH.NS",
     "turnover_cr": 0.002186275,
     "vwap_aligned": false,
-    "ts": "2026-12-28T10:50:00+05:30"
+    "ts": "2026-12-28T10:50:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798435200,
@@ -1821,7 +1824,7 @@
     "sl": 897.7157,
     "source": "HTML_MOBILE",
     "st_val": 896.885773840315,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "TECHM",
     "t1": 888.9265,
@@ -1830,7 +1833,8 @@
     "ticker": "TECHM.NS",
     "turnover_cr": 0.350311325,
     "vwap_aligned": false,
-    "ts": "2026-12-28T10:50:00+05:30"
+    "ts": "2026-12-28T10:50:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798435200,
@@ -1982,7 +1986,7 @@
     "t2": 47578.07962254326,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "BTC-USD_5m_1798436400_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -1998,7 +2002,8 @@
     "low": 48277.72,
     "risk_pct": 0.58,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 1.5
   },
   {
     "candle_ts": 1798436928,
@@ -2072,7 +2077,7 @@
     "sl": 953.252,
     "source": "HTML_MOBILE",
     "st_val": 952.775896413668,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "AUBANK",
     "t1": 949.6561,
@@ -2081,7 +2086,8 @@
     "ticker": "AUBANK.NS",
     "turnover_cr": 0.30073633614502,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:19:09+05:30"
+    "ts": "2026-12-28T11:19:09+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798436956,
@@ -2491,7 +2497,7 @@
     "sl": 5601.6923,
     "source": "HTML_MOBILE",
     "st_val": 5605.41373070568,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "HAL",
     "t1": 5661.3811,
@@ -2500,7 +2506,8 @@
     "ticker": "HAL.NS",
     "turnover_cr": 3.8050628,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:21:53+05:30"
+    "ts": "2026-12-28T11:21:53+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798437122,
@@ -2574,7 +2581,7 @@
     "sl": 1300.3384,
     "source": "HTML_MOBILE",
     "st_val": 1300.98959647212,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "JSWSTEEL",
     "t1": 1311.9962,
@@ -2583,7 +2590,8 @@
     "ticker": "JSWSTEEL.NS",
     "turnover_cr": 0.504289289453125,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:21:59+05:30"
+    "ts": "2026-12-28T11:21:59+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437343,
@@ -2657,7 +2665,7 @@
     "sl": 5601.6917,
     "source": "HTML_MOBILE",
     "st_val": 5605.41373070568,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "HAL",
     "t1": 5661.3811,
@@ -2666,7 +2674,8 @@
     "ticker": "HAL.NS",
     "turnover_cr": 6.24386305,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:25:45+05:30"
+    "ts": "2026-12-28T11:25:45+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798437351,
@@ -2740,7 +2749,7 @@
     "sl": 712.2991,
     "source": "HTML_MOBILE",
     "st_val": 711.729932476988,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "CAMS",
     "t1": 707.5515,
@@ -2749,7 +2758,8 @@
     "ticker": "CAMS.NS",
     "turnover_cr": 1.02583883520508,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:25:00+05:30"
+    "ts": "2026-12-28T11:25:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437300,
@@ -2767,7 +2777,7 @@
     "sl": 1358.6396,
     "source": "HTML_MOBILE",
     "st_val": 1357.55439644866,
-    "status": "PENDING",
+    "status": "WIN_T1",
     "strategy_id": "MTF_PRECISION",
     "symbol": "CDSL",
     "t1": 1351.2905,
@@ -2776,7 +2786,8 @@
     "ticker": "CDSL.NS",
     "turnover_cr": 0.8683443,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:25:00+05:30"
+    "ts": "2026-12-28T11:25:00+05:30",
+    "realized_r": 1.5
   },
   {
     "candle_ts": 1798437300,
@@ -2821,7 +2832,7 @@
     "sl": 5601.6905,
     "source": "HTML_MOBILE",
     "st_val": 5605.41373070568,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "HAL",
     "t1": 5661.3811,
@@ -2830,7 +2841,8 @@
     "ticker": "HAL.NS",
     "turnover_cr": 6.3978222,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:25:00+05:30"
+    "ts": "2026-12-28T11:25:00+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798437300,
@@ -2848,7 +2860,7 @@
     "sl": 248.2456,
     "source": "HTML_MOBILE",
     "st_val": 248.369945016808,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "TMPV",
     "t1": 250.4039,
@@ -2857,7 +2869,8 @@
     "ticker": "TMPV.NS",
     "turnover_cr": 1.38913050407104,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:25:00+05:30"
+    "ts": "2026-12-28T11:25:00+05:30",
+    "realized_r": -1.0
   },
   {
     "symbol": "BTC-USD",
@@ -2869,7 +2882,7 @@
     "t2": 48032.373521535425,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798437600_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -2885,7 +2898,8 @@
     "low": 48407.52,
     "risk_pct": 0.31,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "BTC-USD",
@@ -2897,7 +2911,7 @@
     "t2": 47967.462982977624,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798437900_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -2913,7 +2927,8 @@
     "low": 48388.97,
     "risk_pct": 0.348,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "PETRONET",
@@ -2959,7 +2974,7 @@
     "sl": 712.2988,
     "source": "HTML_MOBILE",
     "st_val": 711.729932476988,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "CAMS",
     "t1": 707.3018,
@@ -2968,7 +2983,8 @@
     "ticker": "CAMS.NS",
     "turnover_cr": 0.602082325,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:35:00+05:30"
+    "ts": "2026-12-28T11:35:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437900,
@@ -2986,7 +3002,7 @@
     "sl": 1358.8847,
     "source": "HTML_MOBILE",
     "st_val": 1357.55439644866,
-    "status": "PENDING",
+    "status": "WIN_T1",
     "strategy_id": "MTF_PRECISION",
     "symbol": "CDSL",
     "t1": 1351.1731,
@@ -2995,7 +3011,8 @@
     "ticker": "CDSL.NS",
     "turnover_cr": 0.181436,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:35:00+05:30"
+    "ts": "2026-12-28T11:35:00+05:30",
+    "realized_r": 1.5
   },
   {
     "symbol": "BAJFINANCE",
@@ -3007,7 +3024,7 @@
     "t2": 1092.511507201148,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "BAJFINANCE_5m_1798438200_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BAJFINANCE.NS",
@@ -3023,7 +3040,8 @@
     "low": 1081.699951171875,
     "risk_pct": 0.31,
     "turnover_cr": 0.2531412114257813,
-    "rvol": 0.06308918627082247
+    "rvol": 0.06308918627082247,
+    "realized_r": -1.0
   },
   {
     "symbol": "IPCALAB",
@@ -3035,7 +3053,7 @@
     "t2": 1844.8585054458194,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "IPCALAB_5m_1798438200_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "IPCALAB.NS",
@@ -3051,7 +3069,8 @@
     "low": 1808.5999755859375,
     "risk_pct": 0.613,
     "turnover_cr": 0.01231955966796875,
-    "rvol": 0.06029705165151851
+    "rvol": 0.06029705165151851,
+    "realized_r": -1.0
   },
   {
     "symbol": "PETRONET",
@@ -3097,7 +3116,7 @@
     "sl": 14868.554,
     "source": "HTML_MOBILE",
     "st_val": 14880.5973667229,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "APARINDS",
     "t1": 15027.9863,
@@ -3106,7 +3125,8 @@
     "ticker": "APARINDS.NS",
     "turnover_cr": 0.4733748,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:45:00+05:30"
+    "ts": "2026-12-28T11:45:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798438500,
@@ -3124,7 +3144,7 @@
     "sl": 1080.2339,
     "source": "HTML_MOBILE",
     "st_val": 1081.60136293985,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "BAJFINANCE",
     "t1": 1089.6492,
@@ -3133,7 +3153,8 @@
     "ticker": "BAJFINANCE.NS",
     "turnover_cr": 1.65068840559082,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:45:00+05:30"
+    "ts": "2026-12-28T11:45:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798438500,
@@ -3151,7 +3172,7 @@
     "sl": 150.9442,
     "source": "HTML_MOBILE",
     "st_val": 151.084375796612,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "BANDHANBNK",
     "t1": 152.521,
@@ -3160,7 +3181,8 @@
     "ticker": "BANDHANBNK.NS",
     "turnover_cr": 0.537390799516296,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:45:00+05:30"
+    "ts": "2026-12-28T11:45:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798438500,
@@ -3178,7 +3200,7 @@
     "sl": 6021.9845,
     "source": "HTML_MOBILE",
     "st_val": 6025.54656712375,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "PERSISTENT",
     "t1": 6069.3026,
@@ -3187,7 +3209,8 @@
     "ticker": "PERSISTENT.NS",
     "turnover_cr": 0.1103124,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:45:00+05:30"
+    "ts": "2026-12-28T11:45:00+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798438500,
@@ -3232,7 +3255,7 @@
     "sl": 1231.2104,
     "source": "HTML_MOBILE",
     "st_val": 1232.44846243886,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "POLICYBZR",
     "t1": 1245.4344,
@@ -3241,7 +3264,8 @@
     "ticker": "POLICYBZR.NS",
     "turnover_cr": 0.63692115,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:45:00+05:30"
+    "ts": "2026-12-28T11:45:00+05:30",
+    "realized_r": -1.0
   },
   {
     "symbol": "BTC-USD",
@@ -3253,7 +3277,7 @@
     "t2": 48071.71584318593,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798438800_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -3269,7 +3293,8 @@
     "low": 48418.78,
     "risk_pct": 0.287,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "BTC-USD",
@@ -3281,7 +3306,7 @@
     "t2": 47939.106283185945,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798438500_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -3297,7 +3322,8 @@
     "low": 48380.87,
     "risk_pct": 0.365,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "DRREDDY",
@@ -3365,7 +3391,7 @@
     "t2": 48050.70908321281,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798439100_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -3381,7 +3407,8 @@
     "low": 48412.75,
     "risk_pct": 0.299,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "FINNIFTY",
@@ -3645,7 +3672,7 @@
     "t2": 408.0607152709962,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ABCAPITAL_5m_1798439700_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ABCAPITAL.NS",
@@ -3661,7 +3688,8 @@
     "low": 405.1499938964844,
     "risk_pct": 0.228,
     "turnover_cr": 0.8194158626556396,
-    "rvol": 1.5006492301984788
+    "rvol": 1.5006492301984788,
+    "realized_r": -1.0
   },
   {
     "symbol": "EICHERMOT",
@@ -3673,7 +3701,7 @@
     "t2": 8451.742588722707,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "EICHERMOT_5m_1798439700_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "EICHERMOT.NS",
@@ -3689,7 +3717,8 @@
     "low": 8376.0,
     "risk_pct": 0.287,
     "turnover_cr": 0.19035085,
-    "rvol": 0.05505232395988698
+    "rvol": 0.05505232395988698,
+    "realized_r": -1.0
   },
   {
     "symbol": "INDHOTEL",
@@ -3701,7 +3730,7 @@
     "t2": 902.3758149491575,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "INDHOTEL_5m_1798439700_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "INDHOTEL.NS",
@@ -3717,7 +3746,8 @@
     "low": 894.9000244140625,
     "risk_pct": 0.276,
     "turnover_cr": 0.27133907260742185,
-    "rvol": 0.054085867566430676
+    "rvol": 0.054085867566430676,
+    "realized_r": 1.5
   },
   {
     "symbol": "IPCALAB",
@@ -3729,7 +3759,7 @@
     "t2": 1827.0047908462102,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "IPCALAB_5m_1798439700_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "IPCALAB.NS",
@@ -3745,7 +3775,8 @@
     "low": 1808.300048828125,
     "risk_pct": 0.333,
     "turnover_cr": 0.0130248,
-    "rvol": 0.06199147617202634
+    "rvol": 0.06199147617202634,
+    "realized_r": -1.0
   },
   {
     "symbol": "MANKIND",
@@ -3757,7 +3788,7 @@
     "t2": 2861.607683526886,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798439700_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -3773,7 +3804,8 @@
     "low": 2837.5,
     "risk_pct": 0.287,
     "turnover_cr": 0.07840608134765625,
-    "rvol": 0.09894600989460099
+    "rvol": 0.09894600989460099,
+    "realized_r": -1.0
   },
   {
     "symbol": "MARICO",
@@ -3813,7 +3845,7 @@
     "t2": 520.6752145996094,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "POONAWALLA_5m_1798439700_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "POONAWALLA.NS",
@@ -3829,7 +3861,8 @@
     "low": 524.5999755859375,
     "risk_pct": 0.299,
     "turnover_cr": 0.00545323974609375,
-    "rvol": 0.013379389308066873
+    "rvol": 0.013379389308066873,
+    "realized_r": 1.5
   },
   {
     "symbol": "CUB",
@@ -3841,7 +3874,7 @@
     "t2": 200.4704874572754,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "CUB_5m_1798440000_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "CUB.NS",
@@ -3857,7 +3890,8 @@
     "low": 197.30999755859375,
     "risk_pct": 0.479,
     "turnover_cr": 0.06296223244628907,
-    "rvol": 0.09270994490430365
+    "rvol": 0.09270994490430365,
+    "realized_r": -1.0
   },
   {
     "symbol": "EICHERMOT",
@@ -3869,7 +3903,7 @@
     "t2": 8453.502999999999,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "EICHERMOT_5m_1798440000_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "EICHERMOT.NS",
@@ -3885,7 +3919,8 @@
     "low": 8372.0,
     "risk_pct": 0.3,
     "turnover_cr": 1.065022,
-    "rvol": 0.32462967933233644
+    "rvol": 0.32462967933233644,
+    "realized_r": -1.0
   },
   {
     "symbol": "ICICIBANK",
@@ -3953,7 +3988,7 @@
     "t2": 1822.867199951172,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "AMBIGUOUS",
     "id": "IPCALAB_5m_1798440000_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "IPCALAB.NS",
@@ -3969,7 +4004,8 @@
     "low": 1807.0,
     "risk_pct": 0.273,
     "turnover_cr": 0.006155020166015625,
-    "rvol": 0.036126016044201244
+    "rvol": 0.036126016044201244,
+    "realized_r": 0.0
   },
   {
     "symbol": "MANKIND",
@@ -3981,7 +4017,7 @@
     "t2": 2864.5774140625003,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798440000_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -3997,7 +4033,8 @@
     "low": 2835.10009765625,
     "risk_pct": 0.319,
     "turnover_cr": 0.18633023359375,
-    "rvol": 0.24102140167171857
+    "rvol": 0.24102140167171857,
+    "realized_r": -1.0
   },
   {
     "symbol": "MARICO",
@@ -4205,7 +4242,7 @@
     "t2": 1832.2619907973817,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "IPCALAB_5m_1798440300_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "IPCALAB.NS",
@@ -4221,7 +4258,8 @@
     "low": 1808.5999755859375,
     "risk_pct": 0.416,
     "turnover_cr": 0.02353,
-    "rvol": 0.14777765147209276
+    "rvol": 0.14777765147209276,
+    "realized_r": -1.0
   },
   {
     "symbol": "MANKIND",
@@ -4233,7 +4271,7 @@
     "t2": 2864.7571962221987,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798440300_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -4249,7 +4287,8 @@
     "low": 2836.199951171875,
     "risk_pct": 0.319,
     "turnover_cr": 0.0806304427734375,
-    "rvol": 0.1078085259841324
+    "rvol": 0.1078085259841324,
+    "realized_r": -1.0
   },
   {
     "symbol": "ONGC",
@@ -4373,7 +4412,7 @@
     "t2": 1354.666061035156,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "DALBHARAT_5m_1798440600_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "DALBHARAT.NS",
@@ -4389,7 +4428,8 @@
     "low": 1329.5999755859375,
     "risk_pct": 0.559,
     "turnover_cr": 0.3140000657470703,
-    "rvol": 0.8223149878608981
+    "rvol": 0.8223149878608981,
+    "realized_r": 1.5
   },
   {
     "symbol": "EICHERMOT",
@@ -4485,7 +4525,7 @@
     "t2": 901.1647304687501,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "INDHOTEL_5m_1798440600_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "INDHOTEL.NS",
@@ -4501,7 +4541,8 @@
     "low": 894.2999877929688,
     "risk_pct": 0.242,
     "turnover_cr": 0.1560269642578125,
-    "rvol": 0.037196882201697104
+    "rvol": 0.037196882201697104,
+    "realized_r": 1.5
   },
   {
     "symbol": "MANKIND",
@@ -4541,7 +4582,7 @@
     "t2": 213.2167369183477,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798440600_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -4557,7 +4598,8 @@
     "low": 214.10000610351562,
     "risk_pct": 0.165,
     "turnover_cr": 0.42086015400390625,
-    "rvol": 0.18796023255869573
+    "rvol": 0.18796023255869573,
+    "realized_r": -1.0
   },
   {
     "symbol": "BTC-USD",
@@ -4569,7 +4611,7 @@
     "t2": 47947.989994570955,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798440900_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -4585,7 +4627,8 @@
     "low": 48348.6,
     "risk_pct": 0.331,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "HAVELLS",
@@ -4653,7 +4696,7 @@
     "t2": 899.2240295487668,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "INDHOTEL_5m_1798440900_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "INDHOTEL.NS",
@@ -4669,7 +4712,8 @@
     "low": 894.5,
     "risk_pct": 0.175,
     "turnover_cr": 0.5036081862792968,
-    "rvol": 0.12792701331396975
+    "rvol": 0.12792701331396975,
+    "realized_r": 2.5
   },
   {
     "symbol": "MANKIND",
@@ -4681,7 +4725,7 @@
     "t2": 2862.9233222656253,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798440900_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -4697,7 +4741,8 @@
     "low": 2835.199951171875,
     "risk_pct": 0.302,
     "turnover_cr": 0.17088372587890624,
-    "rvol": 0.23169440969883576
+    "rvol": 0.23169440969883576,
+    "realized_r": -1.0
   },
   {
     "symbol": "ONGC",
@@ -4709,7 +4754,7 @@
     "t2": 213.21699689759572,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798440900_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -4725,7 +4770,8 @@
     "low": 214.10000610351562,
     "risk_pct": 0.165,
     "turnover_cr": 0.5038264884887695,
-    "rvol": 0.23128017988130783
+    "rvol": 0.23128017988130783,
+    "realized_r": -1.0
   },
   {
     "symbol": "BTC-USD",
@@ -4737,7 +4783,7 @@
     "t2": 48003.28375999998,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T2",
     "id": "BTC-USD_5m_1798441200_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -4753,7 +4799,8 @@
     "low": 48385.77,
     "risk_pct": 0.316,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 2.5
   },
   {
     "symbol": "ICICIBANK",
@@ -4793,7 +4840,7 @@
     "t2": 902.5505722733762,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "INDHOTEL_5m_1798441200_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "INDHOTEL.NS",
@@ -4809,7 +4856,8 @@
     "low": 894.9500122070312,
     "risk_pct": 0.281,
     "turnover_cr": 0.2930652489929199,
-    "rvol": 0.08474005450720717
+    "rvol": 0.08474005450720717,
+    "realized_r": 1.5
   },
   {
     "symbol": "MANKIND",
@@ -4821,7 +4869,7 @@
     "t2": 2860.479692871093,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798441200_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -4837,7 +4885,8 @@
     "low": 2835.199951171875,
     "risk_pct": 0.277,
     "turnover_cr": 0.0497,
-    "rvol": 0.07144898542440697
+    "rvol": 0.07144898542440697,
+    "realized_r": -1.0
   },
   {
     "symbol": "MOTHERSON",
@@ -4877,7 +4926,7 @@
     "t2": 213.21691691102347,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798441200_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -4893,7 +4942,8 @@
     "low": 214.10000610351562,
     "risk_pct": 0.165,
     "turnover_cr": 0.14285138877868653,
-    "rvol": 0.06558527979201502
+    "rvol": 0.06558527979201502,
+    "realized_r": -1.0
   },
   {
     "symbol": "BTC-USD",
@@ -4905,7 +4955,7 @@
     "t2": 47366.96441445297,
     "vwap_aligned": false,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "WIN_T1",
     "id": "BTC-USD_5m_1798441500_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "BTC-USD",
@@ -4921,7 +4971,8 @@
     "low": 48182.48,
     "risk_pct": 0.677,
     "turnover_cr": 0.0,
-    "rvol": 1.0
+    "rvol": 1.0,
+    "realized_r": 1.5
   },
   {
     "symbol": "ICICIBANK",
@@ -4961,7 +5012,7 @@
     "t2": 213.3217126263555,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798441500_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -4977,7 +5028,8 @@
     "low": 214.1300048828125,
     "risk_pct": 0.151,
     "turnover_cr": 0.30347748849182127,
-    "rvol": 0.1385744115822454
+    "rvol": 0.1385744115822454,
+    "realized_r": -1.0
   },
   {
     "symbol": "HAVELLS",
@@ -5073,7 +5125,7 @@
     "t2": 213.28164196777345,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798441800_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -5089,7 +5141,8 @@
     "low": 214.16000366210938,
     "risk_pct": 0.164,
     "turnover_cr": 0.0548652284362793,
-    "rvol": 0.024875887574969925
+    "rvol": 0.024875887574969925,
+    "realized_r": -1.0
   },
   {
     "symbol": "SIEMENS",
@@ -5213,7 +5266,7 @@
     "t2": 2855.3035126284485,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798442100_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -5229,7 +5282,8 @@
     "low": 2835.699951171875,
     "risk_pct": 0.224,
     "turnover_cr": 0.008507400146484375,
-    "rvol": 0.011909015124449208
+    "rvol": 0.011909015124449208,
+    "realized_r": -1.0
   },
   {
     "symbol": "ONGC",
@@ -5241,7 +5295,7 @@
     "t2": 213.28661844910943,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798442100_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -5257,7 +5311,8 @@
     "low": 214.1199951171875,
     "risk_pct": 0.156,
     "turnover_cr": 0.07096930797729492,
-    "rvol": 0.033427375144113945
+    "rvol": 0.033427375144113945,
+    "realized_r": -1.0
   },
   {
     "symbol": "ICICIBANK",
@@ -5297,7 +5352,7 @@
     "t2": 2856.0009960268853,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798442400_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -5313,7 +5368,8 @@
     "low": 2835.39990234375,
     "risk_pct": 0.231,
     "turnover_cr": 0.05079304174804687,
-    "rvol": 0.06968369829683699
+    "rvol": 0.06968369829683699,
+    "realized_r": -1.0
   },
   {
     "symbol": "ONGC",
@@ -5325,7 +5381,7 @@
     "t2": 213.25187769593558,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "ONGC_5m_1798442400_BEAR_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "ONGC.NS",
@@ -5341,7 +5397,8 @@
     "low": 214.11000061035156,
     "risk_pct": 0.16,
     "turnover_cr": 0.08515399127197265,
-    "rvol": 0.0416403534403038
+    "rvol": 0.0416403534403038,
+    "realized_r": -1.0
   },
   {
     "symbol": "COALINDIA",
@@ -5381,7 +5438,7 @@
     "t2": 2855.6488544253234,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798442700_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -5397,7 +5454,8 @@
     "low": 2836.0,
     "risk_pct": 0.227,
     "turnover_cr": 0.13366508540039063,
-    "rvol": 0.1919863041617413
+    "rvol": 0.1919863041617413,
+    "realized_r": -1.0
   },
   {
     "symbol": "NAVINFLUOR",
@@ -5605,7 +5663,7 @@
     "t2": 2850.401454034698,
     "vwap_aligned": true,
     "strategy_id": "MTF_PRECISION",
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "id": "MANKIND_5m_1798443600_BULL_MTF_PRECISION",
     "source": "TELEGRAM_PY",
     "ticker": "MANKIND.NS",
@@ -5621,7 +5679,8 @@
     "low": 2836.199951171875,
     "risk_pct": 0.175,
     "turnover_cr": 0.19470051665039062,
-    "rvol": 0.2964883846569422
+    "rvol": 0.2964883846569422,
+    "realized_r": -1.0
   },
   {
     "symbol": "GRASIM",
@@ -5734,5 +5793,113 @@
     "risk_pct": 0.301,
     "turnover_cr": 0.0679483105621338,
     "rvol": 0.037593777801180346
+  },
+  {
+    "candle_ts": 1798444367,
+    "close": 409.149993896484,
+    "entry": 409.15,
+    "id": "ETERNAL_5m_1798444367_BULL_MTF_PRECISION",
+    "isCrypto": false,
+    "isIndex": false,
+    "plan_note": "Waiting for break · risk 0.09%",
+    "risk_pct": 0.087,
+    "rvol": 0.34004594935199,
+    "session_end_ts": 1798452000,
+    "side": "BULL",
+    "signal_time_ist": "01:22 pm",
+    "sl": 408.7952,
+    "source": "HTML_MOBILE",
+    "st_val": 409.122477383673,
+    "status": "PENDING",
+    "strategy_id": "MTF_PRECISION",
+    "symbol": "ETERNAL",
+    "t1": 409.6822,
+    "t2": 410.0371,
+    "tf": "5m",
+    "ticker": "ETERNAL.NS",
+    "turnover_cr": 2.68271467998047,
+    "vwap_aligned": false,
+    "ts": "2026-12-28T13:22:47+05:30"
+  },
+  {
+    "candle_ts": 1798444367,
+    "close": 409.149993896484,
+    "entry": 409.15,
+    "id": "ETERNAL_5m_1798444367_BULL_ST5_HOLD_TO_VWAP",
+    "isCrypto": false,
+    "isIndex": false,
+    "plan_note": "5m ST Sustain -> VWAP · risk 0.06%",
+    "risk_pct": 0.057,
+    "rvol": 0.34004594935199,
+    "session_end_ts": 1798452000,
+    "side": "BULL",
+    "signal_time_ist": "01:22 pm",
+    "sl": 408.9179,
+    "source": "HTML_MOBILE",
+    "st_val": 409.122477383673,
+    "status": "PENDING",
+    "strategy_id": "ST5_HOLD_TO_VWAP",
+    "symbol": "ETERNAL",
+    "t1": 409.9065,
+    "t2": 409.6142,
+    "tf": "5m",
+    "ticker": "ETERNAL.NS",
+    "turnover_cr": 2.68271467998047,
+    "vwap_aligned": true,
+    "ts": "2026-12-28T13:22:47+05:30"
+  },
+  {
+    "candle_ts": 1798444372,
+    "close": 1030.30004882812,
+    "entry": 1030.3,
+    "id": "HAVELLS_5m_1798444372_BULL_MTF_PRECISION",
+    "isCrypto": false,
+    "isIndex": false,
+    "plan_note": "Waiting for break · risk 0.14%",
+    "risk_pct": 0.142,
+    "rvol": 0.114189397716212,
+    "session_end_ts": 1798452000,
+    "side": "BULL",
+    "signal_time_ist": "01:22 pm",
+    "sl": 1028.8326,
+    "source": "HTML_MOBILE",
+    "st_val": 1029.65687722972,
+    "status": "PENDING",
+    "strategy_id": "MTF_PRECISION",
+    "symbol": "HAVELLS",
+    "t1": 1032.5012,
+    "t2": 1033.9686,
+    "tf": "5m",
+    "ticker": "HAVELLS.NS",
+    "turnover_cr": 0.0495574323486328,
+    "vwap_aligned": true,
+    "ts": "2026-12-28T13:22:52+05:30"
+  },
+  {
+    "candle_ts": 1798444372,
+    "close": 5197,
+    "entry": 5197,
+    "id": "HEROMOTOCO_5m_1798444372_BULL_ST5_FAIL_TO_ST15",
+    "isCrypto": false,
+    "isIndex": false,
+    "plan_note": "5m ST Reclaim -> 15m ST · risk 0.15%",
+    "risk_pct": 0.152,
+    "rvol": 0.525359787620511,
+    "session_end_ts": 1798452000,
+    "side": "BULL",
+    "signal_time_ist": "01:22 pm",
+    "sl": 5189.1228,
+    "source": "HTML_MOBILE",
+    "st_val": 5191.72126189381,
+    "status": "PENDING",
+    "strategy_id": "ST5_FAIL_TO_ST15",
+    "symbol": "HEROMOTOCO",
+    "t1": 5224.5221,
+    "t2": 5212.7545,
+    "tf": "5m",
+    "ticker": "HEROMOTOCO.NS",
+    "turnover_cr": 0.7816288,
+    "vwap_aligned": false,
+    "ts": "2026-12-28T13:22:52+05:30"
   }
 ]
