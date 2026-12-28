@@ -1940,5 +1940,33 @@
     "turnover_cr": 0.0575643741607666,
     "vwap_aligned": false,
     "ts": "2026-12-28T10:55:00+05:30"
+  },
+  {
+    "symbol": "IGL",
+    "ts": "2026-12-28T11:05:00+05:30",
+    "side": "BULL",
+    "entry": 149.8300018310547,
+    "sl": 148.12047749023438,
+    "t1": 152.39428834228517,
+    "t2": 154.10381268310545,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "IGL_5m_1798436100_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "IGL.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798436100,
+    "signal_time_ist": "11:05 am",
+    "session_end_ts": 1798436400,
+    "close": 149.41000366210938,
+    "st_val": 148.27241560212155,
+    "high": 149.8300018310547,
+    "low": 148.24000549316406,
+    "risk_pct": 1.141,
+    "turnover_cr": 0.040407148484802244,
+    "rvol": 0.040880928812282724
   }
 ]
