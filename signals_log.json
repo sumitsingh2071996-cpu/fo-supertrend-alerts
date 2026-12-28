@@ -13198,5 +13198,33 @@
     "risk_pct": 0.468,
     "turnover_cr": 2.033262010736084,
     "rvol": 6.1338547815820545
+  },
+  {
+    "symbol": "ETH-USD",
+    "ts": "2026-12-28T16:30:00+05:30",
+    "side": "BEAR",
+    "entry": 1534.37,
+    "sl": 1543.401184,
+    "t1": 1520.8232239999998,
+    "t2": 1511.7920399999994,
+    "vwap_aligned": false,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "ETH-USD_5m_1798455600_BEAR_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "ETH-USD",
+    "isIndex": false,
+    "isCrypto": true,
+    "tf": "5m",
+    "candle_ts": 1798455600,
+    "signal_time_ist": "04:30 pm",
+    "session_end_ts": 1798455900,
+    "close": 1538.98,
+    "st_val": 1539.4139709184478,
+    "high": 1542.17,
+    "low": 1534.37,
+    "risk_pct": 0.589,
+    "turnover_cr": 0.0,
+    "rvol": 1.0
   }
 ]
