@@ -1,23 +1,23 @@
 {
-  "updated_at_ist": "2026-12-28T10:51:03.960307+05:30",
+  "updated_at_ist": "2026-12-28T10:54:14.369517+05:30",
   "total_records": 63,
-  "graded_count": 7,
+  "graded_count": 11,
   "wins": 2,
-  "losses": 5,
-  "pending": 56,
+  "losses": 9,
+  "pending": 52,
   "untriggered_or_ambiguous": 0,
-  "win_rate": 28.57,
-  "net_r": -2.0,
+  "win_rate": 18.18,
+  "net_r": -6.0,
   "by_strategy": {
     "MTF_PRECISION": {
       "total": 57,
-      "graded": 7,
+      "graded": 11,
       "wins": 2,
-      "losses": 5,
-      "pending": 50,
+      "losses": 9,
+      "pending": 46,
       "untriggered_or_ambiguous": 0,
-      "net_r": -2.0,
-      "win_rate": 28.57
+      "net_r": -6.0,
+      "win_rate": 18.18
     },
     "ST5_FAIL_TO_ST15": {
       "total": 6,
@@ -834,7 +834,7 @@
       "t2": 82082.09569320342,
       "vwap_aligned": false,
       "strategy_id": "MTF_PRECISION",
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "id": "SENSEX_5m_1798433773_BEAR_MTF_PRECISION",
       "source": "TELEGRAM_PY",
       "ticker": "^BSESN",
@@ -850,7 +850,8 @@
       "low": 82308.7109375,
       "risk_pct": 0.11,
       "turnover_cr": 0.0,
-      "rvol": 1.0
+      "rvol": 1.0,
+      "realized_r": -1.0
     },
     {
       "symbol": "SENSEX",
@@ -862,7 +863,7 @@
       "t2": 82062.35179476591,
       "vwap_aligned": false,
       "strategy_id": "MTF_PRECISION",
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "id": "SENSEX_5m_1798433700_BEAR_MTF_PRECISION",
       "source": "TELEGRAM_PY",
       "ticker": "^BSESN",
@@ -878,7 +879,8 @@
       "low": 82303.0703125,
       "risk_pct": 0.117,
       "turnover_cr": 0.0,
-      "rvol": 1.0
+      "rvol": 1.0,
+      "realized_r": -1.0
     },
     {
       "symbol": "SENSEX",
@@ -890,7 +892,7 @@
       "t2": 82262.6077850003,
       "vwap_aligned": false,
       "strategy_id": "MTF_PRECISION",
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "id": "SENSEX_5m_1798434065_BEAR_MTF_PRECISION",
       "source": "TELEGRAM_PY",
       "ticker": "^BSESN",
@@ -906,7 +908,8 @@
       "low": 82360.296875,
       "risk_pct": 0.047,
       "turnover_cr": 0.0,
-      "rvol": 1.0
+      "rvol": 1.0,
+      "realized_r": -1.0
     },
     {
       "symbol": "SENSEX",
@@ -1740,7 +1743,7 @@
       "sl": 780.5719,
       "source": "HTML_MOBILE",
       "st_val": 778.408628347446,
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "strategy_id": "MTF_PRECISION",
       "symbol": "CGPOWER",
       "t1": 771.6421,
@@ -1749,7 +1752,8 @@
       "ticker": "CGPOWER.NS",
       "turnover_cr": 0.451483875,
       "vwap_aligned": false,
-      "ts": "2026-12-28T09:25:00+05:30"
+      "ts": "2026-12-28T09:25:00+05:30",
+      "realized_r": -1.0
     }
   ]
 }
