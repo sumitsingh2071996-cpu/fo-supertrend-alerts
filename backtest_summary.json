@@ -1,5 +1,5 @@
 {
-  "updated_at_ist": "2026-12-28T09:39:27.287494+05:30",
+  "updated_at_ist": "2026-12-28T09:52:56.627656+05:30",
   "total_records": 21,
   "graded_count": 0,
   "wins": 0,
@@ -7,21 +7,25 @@
   "pending": 21,
   "untriggered_or_ambiguous": 0,
   "win_rate": 0.0,
-  "net_r": 0,
+  "net_r": 0.0,
   "by_strategy": {
     "MTF_PRECISION": {
-      "total": 0,
+      "total": 18,
+      "graded": 0,
       "wins": 0,
       "losses": 0,
       "pending": 18,
+      "untriggered_or_ambiguous": 0,
       "net_r": 0.0,
       "win_rate": 0.0
     },
     "ST5_FAIL_TO_ST15": {
-      "total": 0,
+      "total": 3,
+      "graded": 0,
       "wins": 0,
       "losses": 0,
       "pending": 3,
+      "untriggered_or_ambiguous": 0,
       "net_r": 0.0,
       "win_rate": 0.0
     }
