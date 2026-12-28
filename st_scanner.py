@@ -133,7 +133,11 @@ def send_telegram_html_blocks(blocks: list[str], time_str: str):
         chunks.append(current)
     for idx, chunk in enumerate(chunks):
         try:
-            SESSION.post(url, json={"chat_id": TG_CHAT_ID, "text": chunk, "parse_mode": "HTML", "disable_web_page_preview": True}, timeout=10)
+            SESSION.post(
+                url,
+                json={"chat_id": TG_CHAT_ID, "text": chunk, "parse_mode": "HTML", "disable_web_page_preview": True},
+                timeout=10,
+            )
             if idx + 1 < len(chunks):
                 time.sleep(0.5)
         except Exception as e:
@@ -348,6 +352,11 @@ def build_plan(data_df: pd.DataFrame, idx: int, st_val: float, is_bull: bool, it
     t1 = entry + sign * 1.5 * risk
     t2 = entry + sign * 2.5 * risk
     return {
+        "entry_val": float(entry),
+        "sl_val": float(sl),
+        "t1_val": float(t1),
+        "t2_val": float(t2),
+        "risk_pct": float(risk_pct),
         "entry": f"{'>' if is_bull else '<'}{fmt_px(entry, prefix)}",
         "sl": fmt_px(sl, prefix),
         "t1": fmt_px(t1, prefix),
@@ -463,6 +472,37 @@ def classify_candle(high: float, low: float, close: float, st_val: float, st_dir
     return "NONE", "", dist_pct * 100.0
 
 
+def _append_mtf_signal_safe(record: dict, log_path: str) -> bool:
+    """Support both dict-based and keyword-based append_mtf_signal signatures."""
+    try:
+        return bool(append_mtf_signal(record, path=log_path))
+    except TypeError:
+        pass
+    try:
+        return bool(append_mtf_signal(record, log_path=log_path))
+    except TypeError:
+        pass
+    return bool(
+        append_mtf_signal(
+            symbol=record["symbol"],
+            candle_ts=record["candle_ts"],
+            side=record["side"],
+            close=record["close"],
+            st_val=record["st_val"],
+            high=record["high"],
+            low=record["low"],
+            tf=record["tf"],
+            ticker=record["ticker"],
+            is_index=record["isIndex"],
+            is_crypto=record["isCrypto"],
+            vwap_aligned=record["vwap_aligned"],
+            turnover_cr=record["turnover_cr"],
+            rvol=record["rvol"],
+            log_path=log_path,
+        )
+    )
+
+
 def run_scan():
     now_ist = datetime.now(IST)
     now_ts = int(now_ist.timestamp())
@@ -530,7 +570,9 @@ def run_scan():
             for bar_i in range(end_bar, start_bar - 1, -1):
                 st_val, st_dir = float(st_arr[bar_i]), int(dir_arr[bar_i])
                 close, candle_ts = float(closes[bar_i]), int(ts_arr[bar_i])
-                hit_type, side_lbl, dist_pct = classify_candle(float(highs[bar_i]), float(lows[bar_i]), close, st_val, st_dir, touch_tol, nearby_tol)
+                hit_type, side_lbl, dist_pct = classify_candle(
+                    float(highs[bar_i]), float(lows[bar_i]), close, st_val, st_dir, touch_tol, nearby_tol
+                )
                 if hit_type == "NONE":
                     continue
                 if not is_priority and STOCK_ALERT_MODE == "TOUCHED_ONLY" and hit_type != "TOUCHED":
@@ -573,25 +615,39 @@ def run_scan():
                             p_row["tgt_rng"] = f"{plan['t1']}/{plan['t2']}"
                             p_row["vwap_tag"] = "" if vwap_ok is None else ("V+" if vwap_ok else "V-")
                             mtf_precision_rows.append(p_row)
+
+                            dt_ist = datetime.fromtimestamp(candle_ts, tz=IST)
+                            side_code = "BULL" if st_dir == 1 else "BEAR"
+                            record = {
+                                "id": f"{item['name']}_5m_{candle_ts}_{side_code}_MTF_PRECISION",
+                                "strategy_id": "MTF_PRECISION",
+                                "source": "TELEGRAM_PY",
+                                "symbol": item["name"],
+                                "ticker": item["ticker"],
+                                "isIndex": item["type"] == "INDEX",
+                                "isCrypto": is_crypto,
+                                "tf": "5m",
+                                "side": side_code,
+                                "candle_ts": candle_ts,
+                                "signal_time_ist": dt_ist.strftime("%I:%M %p").lower(),
+                                "session_end_ts": candle_ts + 300,
+                                "close": close,
+                                "st_val": st_val,
+                                "high": float(highs[bar_i]),
+                                "low": float(lows[bar_i]),
+                                "entry": plan.get("entry_val", close),
+                                "sl": plan.get("sl_val", st_val),
+                                "t1": plan.get("t1_val", close),
+                                "t2": plan.get("t2_val", close),
+                                "risk_pct": round(float(plan.get("risk_pct", 0.0)), 3),
+                                "vwap_aligned": vwap_ok,
+                                "turnover_cr": turnover_cr,
+                                "rvol": rvol,
+                                "status": "PENDING",
+                                "ts": dt_ist.isoformat(),
+                            }
                             try:
-                                added = append_mtf_signal(
-                                    symbol=item["name"],
-                                    candle_ts=candle_ts,
-                                    side="BULL" if st_dir == 1 else "BEAR",
-                                    close=close,
-                                    st_val=st_val,
-                                    high=float(highs[bar_i]),
-                                    low=float(lows[bar_i]),
-                                    tf="5m",
-                                    ticker=item["ticker"],
-                                    is_index=(item["type"] == "INDEX"),
-                                    is_crypto=is_crypto,
-                                    vwap_aligned=vwap_ok,
-                                    turnover_cr=turnover_cr,
-                                    rvol=rvol,
-                                    log_path=SIGNALS_LOG_FILE,
-                                )
-                                if added:
+                                if _append_mtf_signal_safe(record, SIGNALS_LOG_FILE):
                                     logged_mtf_count += 1
                             except Exception as e:
                                 print(f"MTF journal write error ({item['name']}): {e}")
@@ -623,7 +679,10 @@ def run_scan():
 
     save_state(sent_keys)
     total_new = len(index_rows) + len(crypto_rows) + len(top_bull_stocks) + len(top_bear_stocks)
-    print(f"Completed: OK={ok_count}/{len(watchlist)} | Indices={len(index_rows)}, Crypto={len(crypto_rows)}, TopBull={len(top_bull_stocks)}, TopBear={len(top_bear_stocks)} | MTF_Logged={logged_mtf_count}")
+    print(
+        f"Completed: OK={ok_count}/{len(watchlist)} | Indices={len(index_rows)}, Crypto={len(crypto_rows)}, "
+        f"TopBull={len(top_bull_stocks)}, TopBear={len(top_bear_stocks)} | MTF_Logged={logged_mtf_count}"
+    )
 
     if total_new > 0:
         rank_fn = lambda r: (0 if r["hit_type"] == "TOUCHED" else 1, r["dist_pct"])
