@@ -1,23 +1,23 @@
 {
-  "updated_at_ist": "2026-12-28T10:59:54.576245+05:30",
-  "total_records": 70,
-  "graded_count": 12,
+  "updated_at_ist": "2026-12-28T11:02:41.328554+05:30",
+  "total_records": 71,
+  "graded_count": 13,
   "wins": 2,
-  "losses": 10,
+  "losses": 11,
   "pending": 58,
   "untriggered_or_ambiguous": 0,
-  "win_rate": 16.67,
-  "net_r": -7.0,
+  "win_rate": 15.38,
+  "net_r": -8.0,
   "by_strategy": {
     "MTF_PRECISION": {
-      "total": 63,
-      "graded": 12,
+      "total": 64,
+      "graded": 13,
       "wins": 2,
-      "losses": 10,
+      "losses": 11,
       "pending": 51,
       "untriggered_or_ambiguous": 0,
-      "net_r": -7.0,
-      "win_rate": 16.67
+      "net_r": -8.0,
+      "win_rate": 15.38
     },
     "ST5_FAIL_TO_ST15": {
       "total": 7,
@@ -1934,7 +1934,7 @@
       "sl": 1307.8442,
       "source": "HTML_MOBILE",
       "st_val": 1305.74080787026,
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "strategy_id": "MTF_PRECISION",
       "symbol": "ZYDUSLIFE",
       "t1": 1300.2338,
@@ -1943,7 +1943,35 @@
       "ticker": "ZYDUSLIFE.NS",
       "turnover_cr": 0.0300334011230469,
       "vwap_aligned": false,
-      "ts": "2026-12-28T10:50:00+05:30"
+      "ts": "2026-12-28T10:50:00+05:30",
+      "realized_r": -1.0
+    },
+    {
+      "candle_ts": 1798435500,
+      "close": 418.950012207031,
+      "entry": 418.8,
+      "id": "VBL_5m_1798435500_BEAR_MTF_PRECISION",
+      "isCrypto": false,
+      "isIndex": false,
+      "plan_note": "Already triggered: don't chase · risk 0.18%",
+      "risk_pct": 0.181,
+      "rvol": 0.0598326860524569,
+      "session_end_ts": 1798452000,
+      "side": "BEAR",
+      "signal_time_ist": "10:55 am",
+      "sl": 419.5577,
+      "source": "HTML_MOBILE",
+      "st_val": 419.222558582069,
+      "status": "PENDING",
+      "strategy_id": "MTF_PRECISION",
+      "symbol": "VBL",
+      "t1": 417.6634,
+      "t2": 416.9057,
+      "tf": "5m",
+      "ticker": "VBL.NS",
+      "turnover_cr": 0.0575643741607666,
+      "vwap_aligned": false,
+      "ts": "2026-12-28T10:55:00+05:30"
     }
   ]
 }
