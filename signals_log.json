@@ -1848,7 +1848,7 @@
     "sl": 3218.1661,
     "source": "HTML_MOBILE",
     "st_val": 3216.56060984091,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "TRENT",
     "t1": 3188.5612,
@@ -1857,7 +1857,8 @@
     "ticker": "TRENT.NS",
     "turnover_cr": 0.4259112,
     "vwap_aligned": false,
-    "ts": "2026-12-28T10:50:00+05:30"
+    "ts": "2026-12-28T10:50:00+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798435200,
@@ -1875,7 +1876,7 @@
     "sl": 419.6851,
     "source": "HTML_MOBILE",
     "st_val": 419.222558582069,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "VBL",
     "t1": 417.3473,
@@ -1884,7 +1885,8 @@
     "ticker": "VBL.NS",
     "turnover_cr": 0.0865654,
     "vwap_aligned": false,
-    "ts": "2026-12-28T10:50:00+05:30"
+    "ts": "2026-12-28T10:50:00+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798435200,
@@ -2153,7 +2155,7 @@
     "sl": 3288.4097,
     "source": "HTML_MOBILE",
     "st_val": 3285.7831052642,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "MTF_PRECISION",
     "symbol": "GLENMARK",
     "t1": 3275.6355,
@@ -2162,7 +2164,8 @@
     "ticker": "GLENMARK.NS",
     "turnover_cr": 2.77668685129395,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:19:22+05:30"
+    "ts": "2026-12-28T11:19:22+05:30",
+    "realized_r": 2.5
   },
   {
     "candle_ts": 1798436962,
@@ -2180,7 +2183,7 @@
     "sl": 3287.5416,
     "source": "HTML_MOBILE",
     "st_val": 3285.7831052642,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "GLENMARK",
     "t1": 3272.0379,
@@ -2189,7 +2192,8 @@
     "ticker": "GLENMARK.NS",
     "turnover_cr": 2.77668685129395,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:19:22+05:30"
+    "ts": "2026-12-28T11:19:22+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798436959,
@@ -2318,7 +2322,7 @@
     "sl": 151.6258,
     "source": "HTML_MOBILE",
     "st_val": 151.549281312848,
-    "status": "PENDING",
+    "status": "AMBIGUOUS",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "BANDHANBNK",
     "t1": 150.9671,
@@ -2327,7 +2331,8 @@
     "ticker": "BANDHANBNK.NS",
     "turnover_cr": 0.105305141334534,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:21:46+05:30"
+    "ts": "2026-12-28T11:21:46+05:30",
+    "realized_r": 0.0
   },
   {
     "candle_ts": 1798437111,
@@ -2345,7 +2350,7 @@
     "sl": 1358.6402,
     "source": "HTML_MOBILE",
     "st_val": 1357.55439644866,
-    "status": "PENDING",
+    "status": "WIN_T1",
     "strategy_id": "MTF_PRECISION",
     "symbol": "CDSL",
     "t1": 1355.0396,
@@ -2354,7 +2359,8 @@
     "ticker": "CDSL.NS",
     "turnover_cr": 0.13558427512207,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:21:51+05:30"
+    "ts": "2026-12-28T11:21:51+05:30",
+    "realized_r": 1.5001
   },
   {
     "candle_ts": 1798437111,
@@ -2372,7 +2378,7 @@
     "sl": 1358.233,
     "source": "HTML_MOBILE",
     "st_val": 1357.55439644866,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "CDSL",
     "t1": 1353.7399,
@@ -2381,7 +2387,8 @@
     "ticker": "CDSL.NS",
     "turnover_cr": 0.13558427512207,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:21:51+05:30"
+    "ts": "2026-12-28T11:21:51+05:30",
+    "realized_r": 2.0001
   },
   {
     "candle_ts": 1798437113,
@@ -2399,7 +2406,7 @@
     "sl": 3287.4236,
     "source": "HTML_MOBILE",
     "st_val": 3285.7831052642,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "GLENMARK",
     "t1": 3272.1069,
@@ -2408,7 +2415,8 @@
     "ticker": "GLENMARK.NS",
     "turnover_cr": 0.1095854,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:21:53+05:30"
+    "ts": "2026-12-28T11:21:53+05:30",
+    "realized_r": 2.0
   },
   {
     "candle_ts": 1798437114,
@@ -2426,7 +2434,7 @@
     "sl": 4058.6199,
     "source": "HTML_MOBILE",
     "st_val": 4055.37749444701,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "GVT&D",
     "t1": 4044.5702,
@@ -2435,7 +2443,8 @@
     "ticker": "GVT&D.NS",
     "turnover_cr": 0.20265,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:21:54+05:30"
+    "ts": "2026-12-28T11:21:54+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437114,
@@ -2453,7 +2462,7 @@
     "sl": 4057.404,
     "source": "HTML_MOBILE",
     "st_val": 4055.37749444701,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "GVT&D",
     "t1": 4040.4281,
@@ -2462,7 +2471,8 @@
     "ticker": "GVT&D.NS",
     "turnover_cr": 0.20265,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:21:54+05:30"
+    "ts": "2026-12-28T11:21:54+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437113,
@@ -2507,7 +2517,7 @@
     "sl": 295.4021,
     "source": "HTML_MOBILE",
     "st_val": 295.586509839892,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "ITC",
     "t1": 296.3882,
@@ -2516,7 +2526,8 @@
     "ticker": "ITC.NS",
     "turnover_cr": 2.46806950591736,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:22:02+05:30"
+    "ts": "2026-12-28T11:22:02+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437122,
@@ -2534,7 +2545,7 @@
     "sl": 295.4021,
     "source": "HTML_MOBILE",
     "st_val": 295.586509839892,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "ITC",
     "t1": 297.8401,
@@ -2543,7 +2554,8 @@
     "ticker": "ITC.NS",
     "turnover_cr": 2.46806950591736,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:22:02+05:30"
+    "ts": "2026-12-28T11:22:02+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437119,
@@ -2588,7 +2600,7 @@
     "sl": 4058.6215,
     "source": "HTML_MOBILE",
     "st_val": 4055.37749444701,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "MTF_PRECISION",
     "symbol": "GVT&D",
     "t1": 4049.5678,
@@ -2597,7 +2609,8 @@
     "ticker": "GVT&D.NS",
     "turnover_cr": 0.623659,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:25:43+05:30"
+    "ts": "2026-12-28T11:25:43+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437343,
@@ -2615,7 +2628,7 @@
     "sl": 4057.405,
     "source": "HTML_MOBILE",
     "st_val": 4055.37749444701,
-    "status": "PENDING",
+    "status": "STOPPED_OUT",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "GVT&D",
     "t1": 4040.5669,
@@ -2624,7 +2637,8 @@
     "ticker": "GVT&D.NS",
     "turnover_cr": 0.623659,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:25:43+05:30"
+    "ts": "2026-12-28T11:25:43+05:30",
+    "realized_r": -1.0
   },
   {
     "candle_ts": 1798437345,
@@ -2669,7 +2683,7 @@
     "sl": 1300.3388,
     "source": "HTML_MOBILE",
     "st_val": 1300.98959647212,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_HOLD_TO_VWAP",
     "symbol": "JSWSTEEL",
     "t1": 1304.5745,
@@ -2678,7 +2692,8 @@
     "ticker": "JSWSTEEL.NS",
     "turnover_cr": 1.0752993,
     "vwap_aligned": true,
-    "ts": "2026-12-28T11:25:51+05:30"
+    "ts": "2026-12-28T11:25:51+05:30",
+    "realized_r": 1.9999
   },
   {
     "candle_ts": 1798437351,
@@ -2696,7 +2711,7 @@
     "sl": 1300.3388,
     "source": "HTML_MOBILE",
     "st_val": 1300.98959647212,
-    "status": "PENDING",
+    "status": "WIN_T2",
     "strategy_id": "ST5_FAIL_TO_ST15",
     "symbol": "JSWSTEEL",
     "t1": 1311.9962,
@@ -2705,7 +2720,8 @@
     "ticker": "JSWSTEEL.NS",
     "turnover_cr": 1.0752993,
     "vwap_aligned": false,
-    "ts": "2026-12-28T11:25:51+05:30"
+    "ts": "2026-12-28T11:25:51+05:30",
+    "realized_r": 1.9999
   },
   {
     "candle_ts": 1798437300,
@@ -2925,5 +2941,59 @@
     "risk_pct": 0.475,
     "turnover_cr": 0.435444425,
     "rvol": 0.5689999866421476
+  },
+  {
+    "candle_ts": 1798437900,
+    "close": 711.099975585938,
+    "entry": 710.3,
+    "id": "CAMS_5m_1798437900_BEAR_MTF_PRECISION",
+    "isCrypto": false,
+    "isIndex": false,
+    "plan_note": "Already triggered: don't chase · risk 0.28%",
+    "risk_pct": 0.281,
+    "rvol": 0.46218258634958,
+    "session_end_ts": 1798452000,
+    "side": "BEAR",
+    "signal_time_ist": "11:35 am",
+    "sl": 712.2988,
+    "source": "HTML_MOBILE",
+    "st_val": 711.729932476988,
+    "status": "PENDING",
+    "strategy_id": "MTF_PRECISION",
+    "symbol": "CAMS",
+    "t1": 707.3018,
+    "t2": 705.3029,
+    "tf": "5m",
+    "ticker": "CAMS.NS",
+    "turnover_cr": 0.602082325,
+    "vwap_aligned": false,
+    "ts": "2026-12-28T11:35:00+05:30"
+  },
+  {
+    "candle_ts": 1798437900,
+    "close": 1355.80004882812,
+    "entry": 1355.8,
+    "id": "CDSL_5m_1798437900_BEAR_MTF_PRECISION",
+    "isCrypto": false,
+    "isIndex": false,
+    "plan_note": "Already triggered: don't chase · risk 0.23%",
+    "risk_pct": 0.228,
+    "rvol": 0.16423178743014,
+    "session_end_ts": 1798452000,
+    "side": "BEAR",
+    "signal_time_ist": "11:35 am",
+    "sl": 1358.8847,
+    "source": "HTML_MOBILE",
+    "st_val": 1357.55439644866,
+    "status": "PENDING",
+    "strategy_id": "MTF_PRECISION",
+    "symbol": "CDSL",
+    "t1": 1351.1731,
+    "t2": 1348.0884,
+    "tf": "5m",
+    "ticker": "CDSL.NS",
+    "turnover_cr": 0.181436,
+    "vwap_aligned": false,
+    "ts": "2026-12-28T11:35:00+05:30"
   }
 ]
