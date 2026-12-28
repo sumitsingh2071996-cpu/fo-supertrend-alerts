@@ -1,43 +1,43 @@
 {
-  "updated_at_ist": "2026-12-28T11:20:09.454639+05:30",
-  "total_records": 83,
-  "graded_count": 14,
-  "wins": 3,
-  "losses": 11,
-  "pending": 69,
+  "updated_at_ist": "2026-12-28T11:22:20.309659+05:30",
+  "total_records": 85,
+  "graded_count": 19,
+  "wins": 5,
+  "losses": 14,
+  "pending": 66,
   "untriggered_or_ambiguous": 0,
-  "win_rate": 21.43,
-  "net_r": -6.4999,
+  "win_rate": 26.32,
+  "net_r": -5.4999,
   "by_strategy": {
     "MTF_PRECISION": {
-      "total": 68,
-      "graded": 14,
+      "total": 69,
+      "graded": 15,
       "wins": 3,
-      "losses": 11,
+      "losses": 12,
       "pending": 54,
       "untriggered_or_ambiguous": 0,
-      "net_r": -6.4999,
-      "win_rate": 21.43
+      "net_r": -7.4999,
+      "win_rate": 20.0
     },
     "ST5_FAIL_TO_ST15": {
       "total": 10,
-      "graded": 0,
-      "wins": 0,
+      "graded": 1,
+      "wins": 1,
       "losses": 0,
-      "pending": 10,
+      "pending": 9,
       "untriggered_or_ambiguous": 0,
-      "net_r": 0.0,
-      "win_rate": 0.0
+      "net_r": 2.0,
+      "win_rate": 100.0
     },
     "ST5_HOLD_TO_VWAP": {
-      "total": 5,
-      "graded": 0,
-      "wins": 0,
-      "losses": 0,
-      "pending": 5,
+      "total": 6,
+      "graded": 3,
+      "wins": 1,
+      "losses": 2,
+      "pending": 3,
       "untriggered_or_ambiguous": 0,
       "net_r": 0.0,
-      "win_rate": 0.0
+      "win_rate": 33.33
     }
   },
   "records": [
@@ -2056,7 +2056,7 @@
       "sl": 1040.1081,
       "source": "HTML_MOBILE",
       "st_val": 1039.27673034888,
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "strategy_id": "MTF_PRECISION",
       "symbol": "ACC",
       "t1": 1037.8377,
@@ -2065,7 +2065,8 @@
       "ticker": "ACC.NS",
       "turnover_cr": 0.0479071177490234,
       "vwap_aligned": false,
-      "ts": "2026-12-28T11:18:48+05:30"
+      "ts": "2026-12-28T11:18:48+05:30",
+      "realized_r": -1.0
     },
     {
       "candle_ts": 1798436928,
@@ -2083,7 +2084,7 @@
       "sl": 1040.0196,
       "source": "HTML_MOBILE",
       "st_val": 1039.27673034888,
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "strategy_id": "ST5_HOLD_TO_VWAP",
       "symbol": "ACC",
       "t1": 1036.0906,
@@ -2092,7 +2093,8 @@
       "ticker": "ACC.NS",
       "turnover_cr": 0.0479071177490234,
       "vwap_aligned": true,
-      "ts": "2026-12-28T11:18:48+05:30"
+      "ts": "2026-12-28T11:18:48+05:30",
+      "realized_r": -1.0
     },
     {
       "candle_ts": 1798436949,
@@ -2137,7 +2139,7 @@
       "sl": 151.625,
       "source": "HTML_MOBILE",
       "st_val": 151.549281312848,
-      "status": "PENDING",
+      "status": "STOPPED_OUT",
       "strategy_id": "ST5_HOLD_TO_VWAP",
       "symbol": "BANDHANBNK",
       "t1": 150.9646,
@@ -2146,7 +2148,8 @@
       "ticker": "BANDHANBNK.NS",
       "turnover_cr": 0.392772480921936,
       "vwap_aligned": true,
-      "ts": "2026-12-28T11:19:16+05:30"
+      "ts": "2026-12-28T11:19:16+05:30",
+      "realized_r": -1.0
     },
     {
       "candle_ts": 1798436956,
@@ -2245,7 +2248,7 @@
       "sl": 5602.6107,
       "source": "HTML_MOBILE",
       "st_val": 5605.41373070568,
-      "status": "PENDING",
+      "status": "WIN_T2",
       "strategy_id": "ST5_HOLD_TO_VWAP",
       "symbol": "HAL",
       "t1": 5620.9293,
@@ -2254,7 +2257,8 @@
       "ticker": "HAL.NS",
       "turnover_cr": 1.866798,
       "vwap_aligned": true,
-      "ts": "2026-12-28T11:19:19+05:30"
+      "ts": "2026-12-28T11:19:19+05:30",
+      "realized_r": 2.0
     },
     {
       "candle_ts": 1798436959,
@@ -2272,7 +2276,7 @@
       "sl": 5602.6107,
       "source": "HTML_MOBILE",
       "st_val": 5605.41373070568,
-      "status": "PENDING",
+      "status": "WIN_T2",
       "strategy_id": "ST5_FAIL_TO_ST15",
       "symbol": "HAL",
       "t1": 5661.3811,
@@ -2281,7 +2285,8 @@
       "ticker": "HAL.NS",
       "turnover_cr": 1.866798,
       "vwap_aligned": false,
-      "ts": "2026-12-28T11:19:19+05:30"
+      "ts": "2026-12-28T11:19:19+05:30",
+      "realized_r": 2.0
     },
     {
       "candle_ts": 1798436968,
@@ -2309,6 +2314,61 @@
       "turnover_cr": 2.35553706402588,
       "vwap_aligned": false,
       "ts": "2026-12-28T11:19:28+05:30"
+    },
+    {
+      "symbol": "POONAWALLA",
+      "ts": "2026-12-28T11:15:00+05:30",
+      "side": "BEAR",
+      "entry": 524.5999755859375,
+      "sl": 528.5196555664063,
+      "t1": 518.7204556152343,
+      "t2": 514.8007756347655,
+      "vwap_aligned": true,
+      "strategy_id": "MTF_PRECISION",
+      "status": "PENDING",
+      "id": "POONAWALLA_5m_1798436700_BEAR_MTF_PRECISION",
+      "source": "TELEGRAM_PY",
+      "ticker": "POONAWALLA.NS",
+      "isIndex": false,
+      "isCrypto": false,
+      "tf": "5m",
+      "candle_ts": 1798436700,
+      "signal_time_ist": "11:15 am",
+      "session_end_ts": 1798437000,
+      "close": 524.5999755859375,
+      "st_val": 527.9829652011011,
+      "high": 528.0999755859375,
+      "low": 524.5999755859375,
+      "risk_pct": 0.747,
+      "turnover_cr": 0.010505,
+      "rvol": 0.07593591009188244
+    },
+    {
+      "candle_ts": 1798437106,
+      "close": 151.539993286133,
+      "entry": 151.54,
+      "id": "BANDHANBNK_5m_1798437106_BEAR_ST5_HOLD_TO_VWAP",
+      "isCrypto": false,
+      "isIndex": false,
+      "plan_note": "5m ST Sustain -> VWAP · risk 0.06%",
+      "risk_pct": 0.057,
+      "rvol": 0.0888738257694447,
+      "session_end_ts": 1798452000,
+      "side": "BEAR",
+      "signal_time_ist": "11:21 am",
+      "sl": 151.6258,
+      "source": "HTML_MOBILE",
+      "st_val": 151.549281312848,
+      "status": "PENDING",
+      "strategy_id": "ST5_HOLD_TO_VWAP",
+      "symbol": "BANDHANBNK",
+      "t1": 150.9671,
+      "t2": 151.3684,
+      "tf": "5m",
+      "ticker": "BANDHANBNK.NS",
+      "turnover_cr": 0.105305141334534,
+      "vwap_aligned": true,
+      "ts": "2026-12-28T11:21:46+05:30"
     }
   ]
 }
