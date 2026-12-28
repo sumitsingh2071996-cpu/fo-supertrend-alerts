@@ -1,199 +1,324 @@
-
 import argparse
 import json
 import os
-from datetime import datetime
-from pathlib import Path
+import time
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 import requests
 
 from mtf_journal import load_signals_log, merge_external_signals, save_signals_log
 
 IST = ZoneInfo("Asia/Kolkata")
+TERMINAL_STATUSES = {"WIN_T1", "WIN_T2", "STOPPED_OUT", "UNTRIGGERED", "AMBIGUOUS"}
 
 
-def _parse_ts_ist(ts_str: str) -> datetime | None:
-    if not ts_str:
-        return None
-    try:
-        dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            return dt.replace(tzinfo=IST)
-        return dt.astimezone(IST)
-    except Exception:
-        return None
+def _parse_ts_ist(rec: dict[str, Any]) -> datetime | None:
+    ts_val = rec.get("ts")
+    if ts_val:
+        try:
+            dt = datetime.fromisoformat(str(ts_val))
+            if dt.tzinfo is None:
+                return dt.replace(tzinfo=IST)
+            return dt.astimezone(IST)
+        except Exception:
+            pass
+    candle_ts = rec.get("candle_ts")
+    if candle_ts is not None:
+        try:
+            return datetime.fromtimestamp(int(candle_ts), tz=IST)
+        except Exception:
+            return None
+    return None
 
 
-def fetch_5m_candles(symbol: str, proxy_url: str = "") -> pd.DataFrame:
-    yf_url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1mo&interval=5m"
-    url = f"{proxy_url.rstrip('/')}/?url={requests.utils.quote(yf_url, safe='')}" if proxy_url else yf_url
+def _proxy_url(target_url: str) -> str:
+    proxy = (os.environ.get("CUSTOM_PROXY_URL") or "").strip()
+    if not proxy:
+        return target_url
+    if "{url}" in proxy:
+        return proxy.replace("{url}", requests.utils.quote(target_url, safe=""))
+    if proxy.endswith(("?", "&", "=")):
+        return f"{proxy}{requests.utils.quote(target_url, safe='')}"
+    return f"{proxy.rstrip('/')}/?url={requests.utils.quote(target_url, safe='')}"
+
+
+def fetch_5m_candles(ticker: str, days: int = 5) -> pd.DataFrame:
+    if not ticker:
+        return pd.DataFrame()
+    period2 = int(time.time())
+    period1 = period2 - max(1, days) * 86400
+    yahoo_url = (
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(ticker)}"
+        f"?interval=5m&period1={period1}&period2={period2}&includePrePost=false"
+    )
+    url = _proxy_url(yahoo_url)
     headers = {"User-Agent": "Mozilla/5.0"}
 
-    resp = requests.get(url, headers=headers, timeout=20)
-    resp.raise_for_status()
-    payload = resp.json()
+    try:
+        resp = requests.get(url, headers=headers, timeout=15)
+        resp.raise_for_status()
+        payload = resp.json()
+    except Exception:
+        return pd.DataFrame()
 
-    result = (payload.get("chart", {}).get("result") or [None])[0]
+    result = (payload.get("chart") or {}).get("result") or []
     if not result:
         return pd.DataFrame()
 
-    timestamps = result.get("timestamp") or []
-    quote = ((result.get("indicators") or {}).get("quote") or [{}])[0]
-    if not timestamps or not quote:
+    entry = result[0]
+    timestamps = entry.get("timestamp") or []
+    quote = ((entry.get("indicators") or {}).get("quote") or [{}])[0]
+    opens = quote.get("open") or []
+    highs = quote.get("high") or []
+    lows = quote.get("low") or []
+    closes = quote.get("close") or []
+    volumes = quote.get("volume") or []
+
+    n = min(len(timestamps), len(opens), len(highs), len(lows), len(closes))
+    if n == 0:
         return pd.DataFrame()
 
-    df = pd.DataFrame({
-        "Open": quote.get("open"),
-        "High": quote.get("high"),
-        "Low": quote.get("low"),
-        "Close": quote.get("close"),
-        "Volume": quote.get("volume"),
-    }, index=pd.to_datetime(timestamps, unit="s", utc=True).tz_convert(IST))
-    return df.dropna(subset=["High", "Low", "Close"])
+    rows = []
+    for i in range(n):
+        if opens[i] is None or highs[i] is None or lows[i] is None or closes[i] is None:
+            continue
+        dt = datetime.fromtimestamp(int(timestamps[i]), tz=IST)
+        rows.append(
+            {
+                "dt": dt,
+                "open": float(opens[i]),
+                "high": float(highs[i]),
+                "low": float(lows[i]),
+                "close": float(closes[i]),
+                "volume": float(volumes[i]) if i < len(volumes) and volumes[i] is not None else 0.0,
+            }
+        )
+    if not rows:
+        return pd.DataFrame()
+
+    df = pd.DataFrame(rows).set_index("dt").sort_index()
+    return df
 
 
-def grade_record(rec: dict[str, Any], df_5m: pd.DataFrame) -> dict[str, Any]:
-    out = dict(rec)
-    out.setdefault("strategy_id", "MTF_PRECISION")
+def _resolve_ticker(rec: dict[str, Any]) -> str:
+    ticker = str(rec.get("ticker") or "").strip()
+    if ticker:
+        return ticker
+    symbol = str(rec.get("symbol") or "").strip()
+    if not symbol:
+        return ""
+    if symbol.startswith("^") or symbol.endswith((".NS", "-USD")):
+        return symbol
+    if rec.get("isCrypto"):
+        return f"{symbol}-USD"
+    if rec.get("isIndex"):
+        return symbol
+    return f"{symbol}.NS"
 
-    if out.get("status") in ("WIN_T1", "WIN_T2", "STOPPED_OUT", "UNTRIGGERED", "AMBIGUOUS"):
-        return out
 
-    sig_dt = _parse_ts_ist(str(out.get("ts", "")))
-    if sig_dt is None or df_5m.empty:
-        out["status"] = "PENDING"
-        return out
+def grade_record(rec: dict[str, Any], candles_cache: dict[str, pd.DataFrame]) -> dict[str, Any]:
+    r = dict(rec)
+    status = str(r.get("status") or "PENDING").upper()
+    if status in TERMINAL_STATUSES:
+        return r
 
-    same_day = df_5m[df_5m.index.date == sig_dt.date()]
+    sig_dt = _parse_ts_ist(r)
+    if sig_dt is None:
+        return r
+
+    ticker = _resolve_ticker(r)
+    if not ticker:
+        return r
+
+    if ticker not in candles_cache:
+        candles_cache[ticker] = fetch_5m_candles(ticker, days=5)
+    df = candles_cache[ticker]
+    if df.empty:
+        return r
+
+    same_day = df[df.index.date == sig_dt.date()]
     after_bars = same_day[same_day.index > sig_dt]
     if after_bars.empty:
-        out["status"] = "UNTRIGGERED"
-        out["realized_r"] = 0.0
-        return out
+        return r
 
-    side = str(out.get("side", "BULL")).upper()
-    entry = float(out["entry"])
-    sl = float(out["sl"])
-    t1 = float(out["t1"])
-    t2 = float(out.get("t2", t1))
-    risk = abs(entry - sl) or 1e-6
+    side = str(r.get("side") or "").upper()
+    entry = float(r.get("entry") or 0.0)
+    sl = float(r.get("sl") or 0.0)
+    t1 = float(r.get("t1") or 0.0)
+    t2 = float(r.get("t2") or t1)
+
+    if entry <= 0 or sl <= 0:
+        return r
+
+    risk = abs(entry - sl)
+    if risk <= 0:
+        return r
 
     triggered = False
-    for _, row in after_bars.iterrows():
-        hi = float(row["High"])
-        lo = float(row["Low"])
-
-        if not triggered:
-            if side == "BULL" and hi >= entry:
-                triggered = True
-            elif side == "BEAR" and lo <= entry:
-                triggered = True
-            else:
-                continue
+    hit_t1 = False
+    for _, bar in after_bars.iterrows():
+        hi = float(bar["high"])
+        lo = float(bar["low"])
 
         if side == "BULL":
+            if not triggered:
+                if hi >= entry:
+                    triggered = True
+                else:
+                    continue
             hit_sl = lo <= sl
-            hit_t2 = hi >= t2 and t2 > entry
-            hit_t1 = hi >= t1 and t1 > entry
-        else:
+            hit_t2_now = t2 > 0 and hi >= t2
+            hit_t1_now = t1 > 0 and hi >= t1
+            if hit_sl and (hit_t1_now or hit_t2_now):
+                r["status"] = "AMBIGUOUS"
+                r["realized_r"] = 0.0
+                return r
+            if hit_sl:
+                r["status"] = "STOPPED_OUT"
+                r["realized_r"] = -1.0
+                return r
+            if hit_t2_now:
+                r["status"] = "WIN_T2"
+                r["realized_r"] = round(abs(t2 - entry) / risk, 4)
+                return r
+            if hit_t1_now:
+                hit_t1 = True
+        elif side == "BEAR":
+            if not triggered:
+                if lo <= entry:
+                    triggered = True
+                else:
+                    continue
             hit_sl = hi >= sl
-            hit_t2 = lo <= t2 and t2 < entry
-            hit_t1 = lo <= t1 and t1 < entry
+            hit_t2_now = t2 > 0 and lo <= t2
+            hit_t1_now = t1 > 0 and lo <= t1
+            if hit_sl and (hit_t1_now or hit_t2_now):
+                r["status"] = "AMBIGUOUS"
+                r["realized_r"] = 0.0
+                return r
+            if hit_sl:
+                r["status"] = "STOPPED_OUT"
+                r["realized_r"] = -1.0
+                return r
+            if hit_t2_now:
+                r["status"] = "WIN_T2"
+                r["realized_r"] = round(abs(entry - t2) / risk, 4)
+                return r
+            if hit_t1_now:
+                hit_t1 = True
 
-        if hit_sl and (hit_t1 or hit_t2):
-            out["status"] = "AMBIGUOUS"
-            out["realized_r"] = 0.0
-            return out
-        if hit_sl:
-            out["status"] = "STOPPED_OUT"
-            out["realized_r"] = -1.0
-            return out
-        if hit_t2:
-            out["status"] = "WIN_T2"
-            out["realized_r"] = round(abs(t2 - entry) / risk, 2)
-            return out
-        if hit_t1:
-            out["status"] = "WIN_T1"
-            out["realized_r"] = round(abs(t1 - entry) / risk, 2)
-            return out
+    if hit_t1:
+        r["status"] = "WIN_T1"
+        r["realized_r"] = round(abs(t1 - entry) / risk, 4)
+        return r
 
-    out["status"] = "UNTRIGGERED" if not triggered else "PENDING"
-    if out["status"] == "UNTRIGGERED":
-        out["realized_r"] = 0.0
-    return out
+    # If session closed (after 15:30 IST) and never triggered
+    now_ist = datetime.now(IST)
+    session_close = sig_dt.replace(hour=15, minute=30, second=0, microsecond=0)
+    if not triggered and now_ist > session_close + timedelta(minutes=15):
+        r["status"] = "UNTRIGGERED"
+        r["realized_r"] = 0.0
+
+    return r
 
 
 def build_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
-    graded = [r for r in records if r.get("status") in ("WIN_T1", "WIN_T2", "STOPPED_OUT")]
-    wins = sum(1 for r in graded if str(r.get("status", "")).startswith("WIN"))
-    losses = sum(1 for r in graded if r.get("status") == "STOPPED_OUT")
-    pending = sum(1 for r in records if r.get("status") == "PENDING")
-    untrig_amb = sum(1 for r in records if r.get("status") in ("UNTRIGGERED", "AMBIGUOUS"))
-    net_r = round(sum(float(r.get("realized_r", 0.0)) for r in graded), 2)
-
     by_strategy: dict[str, dict[str, Any]] = {}
+
+    wins = 0
+    losses = 0
+    pending = 0
+    untriggered_or_ambiguous = 0
+    total_r = 0.0
+
     for rec in records:
-        sid = str(rec.get("strategy_id", "MTF_PRECISION"))
-        bucket = by_strategy.setdefault(sid, {"total": 0, "wins": 0, "losses": 0, "pending": 0, "net_r": 0.0})
-        status = rec.get("status", "PENDING")
-        if status in ("WIN_T1", "WIN_T2", "STOPPED_OUT"):
-            bucket["total"] += 1
-            bucket["net_r"] = round(bucket["net_r"] + float(rec.get("realized_r", 0.0)), 2)
-            if str(status).startswith("WIN"):
-                bucket["wins"] += 1
-            else:
-                bucket["losses"] += 1
-        elif status == "PENDING":
+        sid = str(rec.get("strategy_id") or "MTF_PRECISION")
+        bucket = by_strategy.setdefault(
+            sid,
+            {
+                "total": 0,
+                "graded": 0,
+                "wins": 0,
+                "losses": 0,
+                "pending": 0,
+                "untriggered_or_ambiguous": 0,
+                "net_r": 0.0,
+                "win_rate": 0.0,
+            },
+        )
+        bucket["total"] += 1
+
+        status = str(rec.get("status") or "PENDING").upper()
+        r_val = float(rec.get("realized_r") or 0.0)
+
+        if status in ("WIN_T1", "WIN_T2"):
+            wins += 1
+            bucket["wins"] += 1
+            bucket["graded"] += 1
+            bucket["net_r"] += r_val
+            total_r += r_val
+        elif status == "STOPPED_OUT":
+            losses += 1
+            bucket["losses"] += 1
+            bucket["graded"] += 1
+            bucket["net_r"] += r_val
+            total_r += r_val
+        elif status in ("UNTRIGGERED", "AMBIGUOUS"):
+            untriggered_or_ambiguous += 1
+            bucket["untriggered_or_ambiguous"] += 1
+            bucket["net_r"] += r_val
+            total_r += r_val
+        else:
+            pending += 1
             bucket["pending"] += 1
 
-    for sid, b in by_strategy.items():
-        b["win_rate"] = round((b["wins"] / b["total"]) * 100.0, 1) if b["total"] else 0.0
+    graded_count = wins + losses
+    for sid, stats in by_strategy.items():
+        g = int(stats["graded"])
+        p = int(stats["pending"])
+        u = int(stats["untriggered_or_ambiguous"])
+        stats["total"] = g + p + u
+        stats["net_r"] = round(float(stats["net_r"]), 4)
+        stats["win_rate"] = round((stats["wins"] / g) * 100.0, 2) if g > 0 else 0.0
 
     return {
         "updated_at_ist": datetime.now(IST).isoformat(),
         "total_records": len(records),
-        "graded_count": len(graded),
+        "graded_count": graded_count,
         "wins": wins,
         "losses": losses,
         "pending": pending,
-        "untriggered_or_ambiguous": untrig_amb,
-        "win_rate": round((wins / len(graded)) * 100.0, 1) if graded else 0.0,
-        "net_r": net_r,
+        "untriggered_or_ambiguous": untriggered_or_ambiguous,
+        "win_rate": round((wins / graded_count) * 100.0, 2) if graded_count > 0 else 0.0,
+        "net_r": round(float(total_r), 4),
         "by_strategy": by_strategy,
         "records": records,
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--log", default="signals_log.json")
-    parser.add_argument("--out", default="backtest_summary.json")
-    parser.add_argument("--merge", nargs="*", default=[])
+    parser = argparse.ArgumentParser(description="Grade MTF signals and build backtest summary.")
+    parser.add_argument("--log", default="signals_log.json", help="Path to signals_log.json")
+    parser.add_argument("--out", default="backtest_summary.json", help="Path to backtest_summary.json")
+    parser.add_argument("--merge", nargs="*", default=[], help="Optional external signal JSON exports to merge")
     args = parser.parse_args()
-
-    proxy_url = os.getenv("CUSTOM_PROXY_URL", "")
 
     records = load_signals_log(args.log)
     if args.merge:
         records = merge_external_signals(records, args.merge)
 
-    cache: dict[str, pd.DataFrame] = {}
-    graded_records = []
-    for rec in records:
-        sym = str(rec.get("symbol", ""))
-        if sym not in cache:
-            try:
-                cache[sym] = fetch_5m_candles(sym, proxy_url=proxy_url)
-            except Exception:
-                cache[sym] = pd.DataFrame()
-        graded_records.append(grade_record(rec, cache[sym]))
+    candles_cache: dict[str, pd.DataFrame] = {}
+    graded_records = [grade_record(rec, candles_cache) for rec in records]
 
     save_signals_log(graded_records, args.log)
     summary = build_summary(graded_records)
-    Path(args.out).write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2, ensure_ascii=False)
+        f.write("\n")
 
 
 if __name__ == "__main__":
