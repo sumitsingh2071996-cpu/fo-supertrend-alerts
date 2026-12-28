@@ -5538,5 +5538,33 @@
     "risk_pct": 0.16,
     "turnover_cr": 0.21274911394348145,
     "rvol": 0.1289801817914766
+  },
+  {
+    "symbol": "MANKIND",
+    "ts": "2026-12-28T13:05:00+05:30",
+    "side": "BULL",
+    "entry": 2838.699951171875,
+    "sl": 2833.039738307996,
+    "t1": 2847.190270467694,
+    "t2": 2852.850483331573,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "MANKIND_5m_1798443300_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "MANKIND.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798443300,
+    "signal_time_ist": "01:05 pm",
+    "session_end_ts": 1798443600,
+    "close": 2837.5,
+    "st_val": 2835.3097383079958,
+    "high": 2838.699951171875,
+    "low": 2836.199951171875,
+    "risk_pct": 0.199,
+    "turnover_cr": 0.0995787,
+    "rvol": 0.14465279208736864
   }
 ]
