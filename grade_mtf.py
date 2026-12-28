@@ -14,6 +14,7 @@ from mtf_journal import load_signals_log, merge_external_signals, save_signals_l
 
 IST = ZoneInfo("Asia/Kolkata")
 TERMINAL_STATUSES = {"WIN_T1", "WIN_T2", "STOPPED_OUT", "UNTRIGGERED", "AMBIGUOUS"}
+ALLOWED_STRATEGIES = {"ST5_HOLD_TO_VWAP"}
 
 
 def _parse_ts_ist(rec: dict[str, Any]) -> datetime | None:
@@ -122,6 +123,7 @@ def _resolve_ticker(rec: dict[str, Any]) -> str:
 
 def grade_record(rec: dict[str, Any], candles_cache: dict[str, pd.DataFrame]) -> dict[str, Any]:
     r = dict(rec)
+    r["strategy_id"] = "ST5_HOLD_TO_VWAP"
     status = str(r.get("status") or "PENDING").upper()
     if status in TERMINAL_STATUSES:
         return r
@@ -216,7 +218,6 @@ def grade_record(rec: dict[str, Any], candles_cache: dict[str, pd.DataFrame]) ->
         r["realized_r"] = round(abs(t1 - entry) / risk, 4)
         return r
 
-    # If session closed (after 15:30 IST) and never triggered
     now_ist = datetime.now(IST)
     session_close = sig_dt.replace(hour=15, minute=30, second=0, microsecond=0)
     if not triggered and now_ist > session_close + timedelta(minutes=15):
@@ -236,7 +237,7 @@ def build_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
     total_r = 0.0
 
     for rec in records:
-        sid = str(rec.get("strategy_id") or "MTF_PRECISION")
+        sid = "ST5_HOLD_TO_VWAP"
         bucket = by_strategy.setdefault(
             sid,
             {
@@ -301,15 +302,22 @@ def build_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Grade MTF signals and build backtest summary.")
+    parser = argparse.ArgumentParser(description="Grade ST5_HOLD_TO_VWAP signals and build backtest summary.")
     parser.add_argument("--log", default="signals_log.json", help="Path to signals_log.json")
     parser.add_argument("--out", default="backtest_summary.json", help="Path to backtest_summary.json")
     parser.add_argument("--merge", nargs="*", default=[], help="Optional external signal JSON exports to merge")
     args = parser.parse_args()
 
-    records = load_signals_log(args.log)
+    records = [
+        r for r in load_signals_log(args.log)
+        if str(r.get("strategy_id") or "").upper() in ALLOWED_STRATEGIES
+    ]
     if args.merge:
-        records = merge_external_signals(records, args.merge)
+        merged = merge_external_signals(records, args.merge)
+        records = [
+            r for r in merged
+            if str(r.get("strategy_id") or "").upper() in ALLOWED_STRATEGIES
+        ]
 
     candles_cache: dict[str, pd.DataFrame] = {}
     graded_records = [grade_record(rec, candles_cache) for rec in records]
