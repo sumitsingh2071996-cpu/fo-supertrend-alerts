@@ -2267,5 +2267,33 @@
     "turnover_cr": 2.35553706402588,
     "vwap_aligned": false,
     "ts": "2026-12-28T11:19:28+05:30"
+  },
+  {
+    "symbol": "POONAWALLA",
+    "ts": "2026-12-28T11:15:00+05:30",
+    "side": "BEAR",
+    "entry": 524.5999755859375,
+    "sl": 528.5196555664063,
+    "t1": 518.7204556152343,
+    "t2": 514.8007756347655,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "POONAWALLA_5m_1798436700_BEAR_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "POONAWALLA.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798436700,
+    "signal_time_ist": "11:15 am",
+    "session_end_ts": 1798437000,
+    "close": 524.5999755859375,
+    "st_val": 527.9829652011011,
+    "high": 528.0999755859375,
+    "low": 524.5999755859375,
+    "risk_pct": 0.747,
+    "turnover_cr": 0.010505,
+    "rvol": 0.07593591009188244
   }
 ]
