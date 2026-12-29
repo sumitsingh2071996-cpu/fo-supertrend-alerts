@@ -1790,5 +1790,33 @@
     "risk_pct": 0.128,
     "turnover_cr": 0.0,
     "rvol": 1.0
+  },
+  {
+    "symbol": "MIDCPNIFTY",
+    "ts": "2026-12-29T10:50:00+05:30",
+    "side": "BULL",
+    "entry": 14221.400390625,
+    "sl": 14196.975958015704,
+    "t1": 14258.037039538944,
+    "t2": 14282.46147214824,
+    "vwap_aligned": false,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "MIDCPNIFTY_5m_1798521600_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "NIFTY_MID_SELECT.NS",
+    "isIndex": true,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798521600,
+    "signal_time_ist": "10:50 am",
+    "session_end_ts": 1798521900,
+    "close": 14214.400390625,
+    "st_val": 14201.240278132891,
+    "high": 14221.400390625,
+    "low": 14211.25,
+    "risk_pct": 0.172,
+    "turnover_cr": 0.0,
+    "rvol": 1.0
   }
 ]
