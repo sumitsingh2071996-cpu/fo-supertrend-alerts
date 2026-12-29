@@ -1432,5 +1432,33 @@
     "turnover_cr": 0.095290776411438,
     "vwap_aligned": true,
     "ts": "2026-12-29T11:17:46+05:30"
+  },
+  {
+    "symbol": "360ONE",
+    "ts": "2026-12-29T11:15:00+05:30",
+    "side": "BULL",
+    "entry": 1278.300048828125,
+    "sl": 1275.3185512155965,
+    "t1": 1282.7722952469178,
+    "t2": 1285.7537928594463,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "360ONE_5m_1798523100_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "360ONE.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798523100,
+    "signal_time_ist": "11:15 am",
+    "session_end_ts": 1798523400,
+    "close": 1277.5999755859375,
+    "st_val": 1276.3406311960653,
+    "high": 1278.300048828125,
+    "low": 1277.199951171875,
+    "risk_pct": 0.233,
+    "turnover_cr": 0.07193450725097657,
+    "rvol": 0.0476077728356644
   }
 ]
