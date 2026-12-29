@@ -1460,5 +1460,33 @@
     "risk_pct": 0.233,
     "turnover_cr": 0.07193450725097657,
     "rvol": 0.0476077728356644
+  },
+  {
+    "symbol": "HINDZINC",
+    "ts": "2026-12-29T11:20:00+05:30",
+    "side": "BEAR",
+    "entry": 527.4000244140625,
+    "sl": 530.0229355957031,
+    "t1": 523.4656576416016,
+    "t2": 520.8427464599611,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "HINDZINC_5m_1798523400_BEAR_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "HINDZINC.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798523400,
+    "signal_time_ist": "11:20 am",
+    "session_end_ts": 1798523700,
+    "close": 528.7000122070312,
+    "st_val": 529.465752340975,
+    "high": 529.5999755859375,
+    "low": 527.4000244140625,
+    "risk_pct": 0.497,
+    "turnover_cr": 0.03436550079345703,
+    "rvol": 0.03257386123033979
   }
 ]
