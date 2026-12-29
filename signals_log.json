@@ -1258,5 +1258,33 @@
     "turnover_cr": 0.135355,
     "vwap_aligned": true,
     "ts": "2026-12-29T09:46:34+05:30"
+  },
+  {
+    "symbol": "NATIONALUM",
+    "ts": "2026-12-29T10:05:00+05:30",
+    "side": "BULL",
+    "entry": 292.1000061035156,
+    "sl": 290.43829394960585,
+    "t1": 294.5925743343803,
+    "t2": 296.25428648829006,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "NATIONALUM_5m_1798518900_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "NATIONALUM.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798518900,
+    "signal_time_ist": "10:05 am",
+    "session_end_ts": 1798519200,
+    "close": 292.1000061035156,
+    "st_val": 290.67197395448864,
+    "high": 292.1000061035156,
+    "low": 290.75,
+    "risk_pct": 0.569,
+    "turnover_cr": 0.17742721870422362,
+    "rvol": 0.1439895228582478
   }
 ]
