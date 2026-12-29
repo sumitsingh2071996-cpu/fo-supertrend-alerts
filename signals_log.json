@@ -1090,5 +1090,33 @@
     "vwap_aligned": true,
     "ts": "2026-12-28T14:56:35+05:30",
     "realized_r": 0.0
+  },
+  {
+    "symbol": "ETH-USD",
+    "ts": "2026-12-29T07:55:00+05:30",
+    "side": "BULL",
+    "entry": 1576.22,
+    "sl": 1564.308098174094,
+    "t1": 1594.087852738859,
+    "t2": 1605.9997545647648,
+    "vwap_aligned": false,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "ETH-USD_5m_1798511100_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "ETH-USD",
+    "isIndex": false,
+    "isCrypto": true,
+    "tf": "5m",
+    "candle_ts": 1798511100,
+    "signal_time_ist": "07:55 am",
+    "session_end_ts": 1798511400,
+    "close": 1575.49,
+    "st_val": 1565.568490174094,
+    "high": 1576.22,
+    "low": 1567.53,
+    "risk_pct": 0.756,
+    "turnover_cr": 0.0,
+    "rvol": 1.0
   }
 ]
