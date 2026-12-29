@@ -1874,5 +1874,33 @@
     "risk_pct": 0.535,
     "turnover_cr": 1.77000695,
     "rvol": 0.09455295299836983
+  },
+  {
+    "symbol": "APOLLOHOSP",
+    "ts": "2026-12-29T11:10:00+05:30",
+    "side": "BULL",
+    "entry": 9536.5,
+    "sl": 9503.832319391297,
+    "t1": 9585.501520913054,
+    "t2": 9618.16920152176,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "APOLLOHOSP_5m_1798522800_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "APOLLOHOSP.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798522800,
+    "signal_time_ist": "11:10 am",
+    "session_end_ts": 1798523100,
+    "close": 9535.5,
+    "st_val": 9511.460719391296,
+    "high": 9536.5,
+    "low": 9512.0,
+    "risk_pct": 0.343,
+    "turnover_cr": 0.1106582,
+    "rvol": 0.030927147903752582
   }
 ]
