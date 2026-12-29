@@ -2247,5 +2247,33 @@
     "risk_pct": 0.279,
     "turnover_cr": 0.164465925,
     "rvol": 0.06842353076960406
+  },
+  {
+    "symbol": "ADANIENSOL",
+    "ts": "2026-12-29T12:30:00+05:30",
+    "side": "BULL",
+    "entry": 1255.4000244140625,
+    "sl": 1252.2608112830394,
+    "t1": 1260.1088441105971,
+    "t2": 1263.2480572416202,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "ADANIENSOL_5m_1798527600_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "ADANIENSOL.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798527600,
+    "signal_time_ist": "12:30 pm",
+    "session_end_ts": 1798527900,
+    "close": 1254.9000244140625,
+    "st_val": 1253.2647313025707,
+    "high": 1255.4000244140625,
+    "low": 1253.300048828125,
+    "risk_pct": 0.25,
+    "turnover_cr": 0.2300753,
+    "rvol": 0.2518953961103175
   }
 ]
