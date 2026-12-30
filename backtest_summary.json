@@ -1,23 +1,23 @@
 {
-  "updated_at_ist": "2026-12-30T18:59:30.763241+05:30",
-  "total_records": 83,
-  "graded_count": 75,
-  "wins": 35,
+  "updated_at_ist": "2026-12-30T19:10:58.611051+05:30",
+  "total_records": 84,
+  "graded_count": 76,
+  "wins": 36,
   "losses": 40,
   "pending": 0,
   "untriggered_or_ambiguous": 8,
-  "win_rate": 46.67,
-  "net_r": 29.9987,
+  "win_rate": 47.37,
+  "net_r": 31.9987,
   "by_strategy": {
     "ST5_HOLD_TO_VWAP": {
-      "total": 83,
-      "graded": 75,
-      "wins": 35,
+      "total": 84,
+      "graded": 76,
+      "wins": 36,
       "losses": 40,
       "pending": 0,
       "untriggered_or_ambiguous": 8,
-      "net_r": 29.9987,
-      "win_rate": 46.67
+      "net_r": 31.9987,
+      "win_rate": 47.37
     }
   },
   "records": [
@@ -2388,6 +2388,35 @@
       "vwap_aligned": true,
       "ts": "2026-12-29T13:46:49+05:30",
       "realized_r": 1.9998
+    },
+    {
+      "candle_ts": 1798624500,
+      "close": 1081.5,
+      "entry": 1084.5,
+      "id": "BAJFINANCE_5m_1798624500_BULL_ST5_HOLD_TO_VWAP",
+      "isCrypto": false,
+      "isIndex": false,
+      "logged_at_ts": 1798638016,
+      "plan_note": "5m ST Sustain -> VWAP · risk 0.40%",
+      "risk_pct": 0.399,
+      "rvol": 3.2055419485788,
+      "session_end_ts": 1798624800,
+      "side": "BULL",
+      "signal_time_ist": "03:25 pm",
+      "sl": 1080.1778,
+      "source": "HTML_MOBILE",
+      "st_val": 1080.71854804225,
+      "status": "WIN_T2",
+      "strategy_id": "ST5_HOLD_TO_VWAP",
+      "symbol": "BAJFINANCE",
+      "t1": 1090.5153,
+      "t2": 1093.1444,
+      "tf": "5m",
+      "ticker": "BAJFINANCE.NS",
+      "turnover_cr": 65.77585665,
+      "vwap_aligned": true,
+      "ts": "2026-12-30T15:25:00+05:30",
+      "realized_r": 2.0
     }
   ]
 }
