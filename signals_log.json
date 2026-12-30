@@ -3794,5 +3794,33 @@
     "risk_pct": 0.341,
     "turnover_cr": 0.2055128,
     "rvol": 0.33768716151640654
+  },
+  {
+    "symbol": "NIFTY 50",
+    "ts": "2026-12-30T10:25:00+05:30",
+    "side": "BULL",
+    "entry": 25427.0,
+    "sl": 25367.071536391326,
+    "t1": 25516.89269541301,
+    "t2": 25576.821159021685,
+    "vwap_aligned": false,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "NIFTY 50_5m_1798606500_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "^NSEI",
+    "isIndex": true,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798606500,
+    "signal_time_ist": "10:25 am",
+    "session_end_ts": 1798606800,
+    "close": 25408.849609375,
+    "st_val": 25374.69419127414,
+    "high": 25427.0,
+    "low": 25406.30078125,
+    "risk_pct": 0.236,
+    "turnover_cr": 0.0,
+    "rvol": 1.0
   }
 ]
