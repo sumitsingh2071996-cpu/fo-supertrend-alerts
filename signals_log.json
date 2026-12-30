@@ -3738,5 +3738,33 @@
     "risk_pct": 0.459,
     "turnover_cr": 1.1043432189121247,
     "rvol": 0.18746463410953296
+  },
+  {
+    "symbol": "TVSMOTOR",
+    "ts": "2026-12-30T09:25:00+05:30",
+    "side": "BULL",
+    "entry": 4300.89990234375,
+    "sl": 4273.06,
+    "t1": 4342.659755859375,
+    "t2": 4370.4996582031235,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "TVSMOTOR_5m_1798602900_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "TVSMOTOR.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798602900,
+    "signal_time_ist": "09:25 am",
+    "session_end_ts": 1798603200,
+    "close": 4300.0,
+    "st_val": 4278.0432016654895,
+    "high": 4300.89990234375,
+    "low": 4276.5,
+    "risk_pct": 0.647,
+    "turnover_cr": 2.635348980126953,
+    "rvol": 0.964395542167727
   }
 ]
