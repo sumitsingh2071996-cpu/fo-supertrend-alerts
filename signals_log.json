@@ -2394,5 +2394,33 @@
     "risk_pct": 0.506,
     "turnover_cr": 0.0,
     "rvol": 1.0
+  },
+  {
+    "symbol": "BTC-USD",
+    "ts": "2026-12-30T17:20:00+05:30",
+    "side": "BULL",
+    "entry": 48748.01,
+    "sl": 48634.44379375345,
+    "t1": 48918.35930936983,
+    "t2": 49031.92551561637,
+    "vwap_aligned": false,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "BTC-USD_5m_1798631400_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "BTC-USD",
+    "isIndex": false,
+    "isCrypto": true,
+    "tf": "5m",
+    "candle_ts": 1798631400,
+    "signal_time_ist": "05:20 pm",
+    "session_end_ts": 1798631700,
+    "close": 48705.87,
+    "st_val": 48673.408489753456,
+    "high": 48748.01,
+    "low": 48697.29,
+    "risk_pct": 0.233,
+    "turnover_cr": 0.0,
+    "rvol": 1.0
   }
 ]
