@@ -4774,5 +4774,33 @@
     "risk_pct": 0.426,
     "turnover_cr": 0.01753047978515625,
     "rvol": 0.04775082750013565
+  },
+  {
+    "symbol": "PVRINOX",
+    "ts": "2026-12-30T12:05:00+05:30",
+    "side": "BULL",
+    "entry": 1621.300048828125,
+    "sl": 1606.3611134455714,
+    "t1": 1643.7084519019554,
+    "t2": 1658.647387284509,
+    "vwap_aligned": true,
+    "strategy_id": "MTF_PRECISION",
+    "status": "PENDING",
+    "id": "PVRINOX_5m_1798612500_BULL_MTF_PRECISION",
+    "source": "TELEGRAM_PY",
+    "ticker": "PVRINOX.NS",
+    "isIndex": false,
+    "isCrypto": false,
+    "tf": "5m",
+    "candle_ts": 1798612500,
+    "signal_time_ist": "12:05 pm",
+    "session_end_ts": 1798612800,
+    "close": 1620.0999755859375,
+    "st_val": 1607.65719342604,
+    "high": 1621.300048828125,
+    "low": 1608.0999755859375,
+    "risk_pct": 0.921,
+    "turnover_cr": 0.204603673828125,
+    "rvol": 0.10994459279619369
   }
 ]
